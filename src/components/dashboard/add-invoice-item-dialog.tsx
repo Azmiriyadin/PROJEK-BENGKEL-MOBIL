@@ -25,13 +25,21 @@ type AddInvoiceItemDialogProps = {
 };
 
 const commonServices = [
-  { description: "Ganti Oli Standar", price: 75.00 },
-  { description: "Rotasi Ban", price: 25.00 },
-  { description: "Pemeriksaan Rem", price: 50.00 },
-  { description: "Balancing Roda", price: 40.00 },
-  { description: "Spooring 3D", price: 150.00 },
-  { description: "Servis AC Lengkap", price: 200.00 },
+  { description: "Jasa Ganti Oli Standar", price: 100000 },
+  { description: "Jasa Rotasi Ban", price: 75000 },
+  { description: "Jasa Pemeriksaan Rem", price: 100000 },
+  { description: "Jasa Balancing Roda", price: 50000 },
+  { description: "Jasa Spooring 3D", price: 250000 },
+  { description: "Jasa Servis AC Lengkap", price: 450000 },
 ];
+
+const formatRupiah = (amount: number) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
 
 export function AddInvoiceItemDialog({ children, inventory, onAddItem }: AddInvoiceItemDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -96,14 +104,14 @@ export function AddInvoiceItemDialog({ children, inventory, onAddItem }: AddInvo
                   />
                 </div>
                 <div>
-                  <Label htmlFor="custom-price">Unit Price ($)</Label>
+                  <Label htmlFor="custom-price">Unit Price (Rp)</Label>
                   <Input
                     id="custom-price"
                     type="number"
                     value={customPrice}
                     onChange={(e) => setCustomPrice(parseFloat(e.target.value))}
                     min="0"
-                    step="0.01"
+                    step="1000"
                   />
                 </div>
               </div>
@@ -121,7 +129,7 @@ export function AddInvoiceItemDialog({ children, inventory, onAddItem }: AddInvo
                     <div key={index} className="flex items-center justify-between p-2 hover:bg-muted rounded-md">
                         <div>
                             <p className="font-medium">{service.description}</p>
-                            <p className="text-sm text-muted-foreground">${service.price.toFixed(2)}</p>
+                            <p className="text-sm text-muted-foreground">{formatRupiah(service.price)}</p>
                         </div>
                         <Button
                             size="sm"
@@ -144,7 +152,7 @@ export function AddInvoiceItemDialog({ children, inventory, onAddItem }: AddInvo
                     <div key={item.id} className="flex items-center justify-between p-2 hover:bg-muted rounded-md">
                         <div>
                             <p className="font-medium">{item.name}</p>
-                            <p className="text-sm text-muted-foreground">${item.price.toFixed(2)}</p>
+                            <p className="text-sm text-muted-foreground">{formatRupiah(item.price)}</p>
                         </div>
                         <Button
                             size="sm"

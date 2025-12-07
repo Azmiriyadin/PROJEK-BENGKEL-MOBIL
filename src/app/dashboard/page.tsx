@@ -85,6 +85,13 @@ export default async function DashboardPage() {
       .select('issued_at, amount')
       .gte('issued_at', startOfLast7Days);
 
+  const formatRupiah = (amount: number) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
 
   return (
     <>
@@ -96,7 +103,7 @@ export default async function DashboardPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalRevenue.toFixed(2)}</div>
+            <div className="text-2xl font-bold">{formatRupiah(totalRevenue)}</div>
             <p className="text-xs text-muted-foreground">From {invoicesThisMonth?.length || 0} invoices</p>
           </CardContent>
         </Card>

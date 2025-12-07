@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useMemo } from 'react';
+import { useRef, useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Settings, ImageDown, PlusCircle, Trash2 } from 'lucide-react';
@@ -25,6 +25,14 @@ type InvoicePreviewProps = {
   isArchived?: boolean;
 };
 
+const formatRupiah = (amount: number) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
+
 export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false }: InvoicePreviewProps) {
   const invoiceRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -34,18 +42,18 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const [inventory, setInventory] = useState<TInventoryItem[]>([]);
 
   // Fetch inventory items on mount
-  useState(() => {
+  useEffect(() => {
     const fetchInventory = async () => {
       const { data } = await supabase.from('inventory').select('*');
       setInventory(data || []);
     };
     fetchInventory();
-  });
+  }, [supabase]);
 
 
   const { subtotal, tax, total } = useMemo(() => {
     const subtotal = lineItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-    const taxRate = 0.08; // 8%
+    const taxRate = 0.11; // PPN 11%
     const tax = subtotal * taxRate;
     const total = subtotal + tax;
     return { subtotal, tax, total };
@@ -224,8 +232,8 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                 <tr key={item.id} className="border-b">
                     <td className="p-3">{item.description}</td>
                     <td className="p-3 text-center">{item.quantity}</td>
-                    <td className="p-3 text-right">${item.price.toFixed(2)}</td>
-                    <td className="p-3 text-right">${(item.price * item.quantity).toFixed(2)}</td>
+                    <td className="p-3 text-right">{formatRupiah(item.price)}</td>
+                    <td className="p-3 text-right">{formatRupiah(item.price * item.quantity)}</td>
                     {!isArchived && (
                       <td className='p-3 text-right no-print'>
                         <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id)}>
@@ -242,16 +250,16 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             <div className="w-full max-w-xs space-y-2">
                 <div className="flex justify-between">
                     <span className="text-muted-foreground">Subtotal:</span>
-                    <span className="font-medium">${subtotal.toFixed(2)}</span>
+                    <span className="font-medium">{formatRupiah(subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                    <span className="text-muted-foreground">Tax ({ (0.08 * 100).toFixed(0) }%):</span>
-                    <span className="font-medium">${tax.toFixed(2)}</span>
+                    <span className="text-muted-foreground">PPN (11%):</span>
+                    <span className="font-medium">{formatRupiah(tax)}</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between text-xl font-bold text-primary">
                     <span>Total Amount Due:</span>
-                    <span>${total.toFixed(2)}</span>
+                    <span>{formatRupiah(total)}</span>
                 </div>
             </div>
         </div>

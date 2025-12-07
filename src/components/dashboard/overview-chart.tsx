@@ -14,6 +14,14 @@ type OverviewChartProps = {
   data: { issued_at: string; amount: number }[];
 };
 
+const formatRupiah = (amount: number) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
+
 export function OverviewChart({ data }: OverviewChartProps) {
   const chartData = useMemo(() => {
     const today = new Date();
@@ -63,11 +71,12 @@ export function OverviewChart({ data }: OverviewChartProps) {
           fontSize={12}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(value) => `$${value}`}
+          tickFormatter={(value) => `Rp${Number(value) / 1000}k`}
         />
         <Tooltip 
             cursor={{ fill: 'hsl(var(--muted))' }}
             contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
+            formatter={(value: number) => formatRupiah(value)}
         />
         <Bar
           dataKey="total"

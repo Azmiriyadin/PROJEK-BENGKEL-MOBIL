@@ -52,6 +52,14 @@ export default async function ServicesPage() {
 
     const services = await getServiceTypes(supabase);
 
+    const formatRupiah = (amount: number) => {
+        return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0,
+        }).format(amount);
+    };
+
 
     return (
         <>
@@ -90,7 +98,7 @@ export default async function ServicesPage() {
                                 <TableRow key={service.id}>
                                     <TableCell className="font-medium">{service.name}</TableCell>
                                     <TableCell>{service.description}</TableCell>
-                                    <TableCell className="text-right">${service.price.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right">{formatRupiah(service.price)}</TableCell>
                                     <TableCell>
                                        {/* <ServiceTypeActions service={service} /> */}
                                     </TableCell>

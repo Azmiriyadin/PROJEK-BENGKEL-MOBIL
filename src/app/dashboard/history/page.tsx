@@ -64,6 +64,14 @@ export default async function HistoryPage() {
     
     const invoiceHistory = await getInvoiceHistory(supabase);
 
+    const formatRupiah = (amount: number) => {
+        return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0,
+        }).format(amount);
+    };
+
     return (
         <>
             <PageHeader title="Transaction History" description="View all completed and invoiced transactions." />
@@ -90,7 +98,7 @@ export default async function HistoryPage() {
                                     <TableCell>{invoice.customers?.name || 'N/A'}</TableCell>
                                     <TableCell>{invoice.appointments?.service_type || 'N/A'}</TableCell>
                                     <TableCell>{format(new Date(invoice.issued_at), "PPP")}</TableCell>
-                                    <TableCell className="text-right">${invoice.amount.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right">{formatRupiah(invoice.amount)}</TableCell>
                                     <TableCell className="text-right">
                                         <HistoryActions invoice={invoice} />
                                     </TableCell>

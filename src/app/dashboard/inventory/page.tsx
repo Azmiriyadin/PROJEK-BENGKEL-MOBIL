@@ -62,6 +62,14 @@ export default async function InventoryPage() {
     )
     const inventory = await getInventory(supabase);
 
+    const formatRupiah = (amount: number) => {
+        return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0,
+        }).format(amount);
+    };
+
     return (
         <>
             <PageHeader title="Inventory" description="Manage your spare parts and supplies.">
@@ -106,7 +114,7 @@ export default async function InventoryPage() {
                                         </TableCell>
                                         <TableCell>{item.sku}</TableCell>
                                         <TableCell>{item.quantity}</TableCell>
-                                        <TableCell>${item.price.toFixed(2)}</TableCell>
+                                        <TableCell>{formatRupiah(item.price)}</TableCell>
                                         <TableCell>{item.supplier}</TableCell>
                                         <TableCell>
                                             <DropdownMenu>
