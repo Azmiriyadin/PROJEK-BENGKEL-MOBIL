@@ -3,7 +3,7 @@
 import { useRef, useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Settings, ImageDown, Trash2, Loader2, Printer } from 'lucide-react';
+import { Settings, ImageDown, Trash2, Loader2, Printer, PlusCircle } from 'lucide-react';
 import type { ServiceAppointmentWithDetails, InventoryItem as TInventoryItem, InvoiceLineItem, InvoiceWithDetails } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
@@ -11,13 +11,14 @@ import { useToast } from '@/hooks/use-toast';
 import { createSupabaseBrowserClient } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { AddInvoiceItemDialog } from './add-invoice-item-dialog';
+import { cn } from '@/lib/utils';
 
 
 type InvoicePreviewProps = {
   appointment: ServiceAppointmentWithDetails;
   onInvoiceSaved: () => void;
   isArchived?: boolean;
-  archivedInvoice?: InvoiceWithDetails;
+  archivedInvoice?: Omit<InvoiceWithDetails, 'invoice_items'> & { invoice_items: InvoiceLineItem[] };
   isPrinting?: boolean; // New prop to control print behavior
 };
 
@@ -251,7 +252,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             <div className="text-right space-y-1">
                  <div>
                     <h3 className="text-sm font-semibold text-muted-foreground">Invoice Date</h3>
-                    <p className="font-medium">{format(new Date(isArchived ? archivedInvoice!.issued_at : new Date()), 'PPP')}</p>
+                    <p className="font-medium">{format(new Date(isArchived && archivedInvoice ? archivedInvoice.issued_at : new Date()), 'PPP')}</p>
                 </div>
                  <div>
                     <h3 className="text-sm font-semibold text-muted-foreground">Service Date</h3>
