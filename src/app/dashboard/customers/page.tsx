@@ -46,13 +46,15 @@ import {
 import type { Customer } from '@/lib/types';
 import { NewCustomerForm } from '@/components/dashboard/new-customer-form';
 import { EditCustomerForm } from '@/components/dashboard/edit-customer-form';
-import { deleteCustomer } from '@/app/actions/customer-actions';
+import { deleteDoc, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { NewVehicleForm } from '@/components/dashboard/new-vehicle-form';
 
 
 export default function CustomersPage() {
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [isNewCustomerFormOpen, setIsNewCustomerFormOpen] = useState(false);
+    const [isNewVehicleFormOpen, setIsNewVehicleFormOpen] = useState(false);
     const [isEditCustomerFormOpen, setIsEditCustomerFormOpen] = useState(false);
     const [isDeleteAlertOpen, setIsDeleteAlertOpen] = useState(false);
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -84,7 +86,7 @@ export default function CustomersPage() {
     const handleDeleteConfirm = async () => {
         if (!selectedCustomer) return;
         try {
-            await deleteCustomer(selectedCustomer.id);
+            await deleteDoc(doc(db, "customers", selectedCustomer.id));
             toast({
                 title: "Success!",
                 description: "Customer has been deleted.",
@@ -103,21 +105,37 @@ export default function CustomersPage() {
 
     return (
         <>
-            <PageHeader title="Customers" description="Manage your customer profiles.">
-                <Dialog open={isNewCustomerFormOpen} onOpenChange={setIsNewCustomerFormOpen}>
-                    <DialogTrigger asChild>
-                        <Button>
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Add Customer
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
-                        <DialogHeader>
-                            <DialogTitle>Add New Customer</DialogTitle>
-                        </DialogHeader>
-                        <NewCustomerForm onFormSubmit={() => setIsNewCustomerFormOpen(false)} />
-                    </DialogContent>
-                </Dialog>
+            <PageHeader title="Customers & Vehicles" description="Manage customer profiles and their vehicles.">
+                <div className='flex gap-2'>
+                    <Dialog open={isNewVehicleFormOpen} onOpenChange={setIsNewVehicleFormOpen}>
+                        <DialogTrigger asChild>
+                             <Button variant="secondary">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Add Vehicle
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[425px]">
+                            <DialogHeader>
+                                <DialogTitle>Add New Vehicle</DialogTitle>
+                            </DialogHeader>
+                            <NewVehicleForm customers={customers} onFormSubmit={() => setIsNewVehicleFormOpen(false)} />
+                        </DialogContent>
+                    </Dialog>
+                    <Dialog open={isNewCustomerFormOpen} onOpenChange={setIsNewCustomerFormOpen}>
+                        <DialogTrigger asChild>
+                            <Button>
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Add Customer
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[425px]">
+                            <DialogHeader>
+                                <DialogTitle>Add New Customer</DialogTitle>
+                            </DialogHeader>
+                            <NewCustomerForm onFormSubmit={() => setIsNewCustomerFormOpen(false)} />
+                        </DialogContent>
+                    </Dialog>
+                </div>
             </PageHeader>
             <Card>
                 <CardHeader>
@@ -205,6 +223,87 @@ export default function CustomersPage() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            <VehiclesTable />
         </>
     );
+}
+
+function VehiclesTable() {
+    const [vehicles, setVehicles] = useState<any[]>([]);
+    const [customers, setCustomers] = useState<any[]>([]);
+
+    useEffect(() => {
+        const qCustomers = query(collection(db, "customers"));
+        const unsubCustomers = onSnapshot(qCustomers, (querySnapshot) => {
+            setCustomers(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        });
+
+        const qVehicles = query(collection(db, "vehicles"));
+        const unsubVehicles = onSnapshot(qVehicles, (querySnapshot) => {
+            setVehicles(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        });
+
+        return () => {
+            unsubCustomers();
+            unsubVehicles();
+        };
+    }, []);
+
+    const getCustomerName = (customerId: string) => {
+        return customers.find(c => c.id === customerId)?.name || 'Unknown';
+    }
+
+    return (
+        <Card className="mt-8">
+            <CardHeader>
+                <CardTitle>Vehicle List</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>License Plate</TableHead>
+                            <TableHead>Make & Model</TableHead>
+                            <TableHead>Year</TableHead>
+                            <TableHead>Owner</TableHead>
+                            <TableHead><span className="sr-only">Actions</span></TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {vehicles.length === 0 && (
+                            <TableRow>
+                                <TableCell colSpan={5} className="h-24 text-center">
+                                    No vehicles found.
+                                </TableCell>
+                            </TableRow>
+                        )}
+                        {vehicles.map((vehicle) => (
+                            <TableRow key={vehicle.id}>
+                                <TableCell className="font-medium">{vehicle.licensePlate}</TableCell>
+                                <TableCell>{vehicle.make} {vehicle.model}</TableCell>
+                                <TableCell>{vehicle.year}</TableCell>
+                                <TableCell>{getCustomerName(vehicle.customerId)}</TableCell>
+                                <TableCell>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                                                <MoreHorizontal className="h-4 w-4" />
+                                                <span className="sr-only">Toggle menu</span>
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                            <DropdownMenuItem>Edit</DropdownMenuItem>
+                                            <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+    )
 }

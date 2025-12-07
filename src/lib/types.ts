@@ -4,7 +4,6 @@ export type Customer = {
   email: string;
   phone: string;
   address: string;
-  vehicleIds: string[];
 };
 
 export type Vehicle = {
@@ -12,7 +11,7 @@ export type Vehicle = {
   make: string;
   model: string;
   year: number;
-  vin: string;
+  vin?: string;
   licensePlate: string;
   customerId: string;
 };
