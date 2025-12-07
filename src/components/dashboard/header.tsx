@@ -30,7 +30,7 @@ export function Header({ user }: { user: User | null }) {
   const onLogout = async () => {
     await supabase.auth.signOut();
     router.push('/login');
-    router.refresh();
+    // We don't need to call router.refresh() here as the middleware will handle redirection.
   }
 
   const userAvatarFallback = user?.email?.charAt(0).toUpperCase() || <UserIcon className="h-4 w-4" />;
