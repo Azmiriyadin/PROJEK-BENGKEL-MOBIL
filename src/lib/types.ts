@@ -1,4 +1,5 @@
 
+
 // id, createdAt and updatedAt are managed by the database.
 
 export type Customer = {
