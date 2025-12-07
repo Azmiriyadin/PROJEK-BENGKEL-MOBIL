@@ -27,10 +27,22 @@ async function getInvoices(supabase: ReturnType<typeof createServerClient>): Pro
             *,
             customers (id, name, email, address),
             appointments (
-                id, service_type, scheduled_at, status, notes, created_at, customer_id, vehicle_id,
+                id, 
+                service_type, 
+                scheduled_at, 
+                status, 
+                notes, 
+                created_at, 
+                customer_id, 
+                vehicle_id,
                 vehicles (id, make, model, year, license_plate)
             ),
-            invoice_items (*)
+            invoice_items (
+              id,
+              description,
+              quantity,
+              price
+            )
         `)
         .order('issued_at', { ascending: false });
 
