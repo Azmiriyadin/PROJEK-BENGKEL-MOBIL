@@ -15,22 +15,20 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Menu, LogOut, User as UserIcon } from "lucide-react";
 import { getImage } from "@/lib/placeholder-images";
 import { useRouter } from "next/navigation";
-import { createSupabaseBrowserClient } from '@/lib/utils';
 import type { User } from '@supabase/supabase-js';
 import { useMounted } from "@/hooks/use-mounted";
 
 
 export function Header({ user }: { user: User | null }) {
   const isMobile = useIsMobile();
-  const supabase = createSupabaseBrowserClient();
   const router = useRouter();
   const userAvatar = getImage("user-avatar");
   const isMounted = useMounted();
 
   const onLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
-    // We don't need to call router.refresh() here as the middleware will handle redirection.
+    // Fungsi logout dinonaktifkan
+    console.log("Logout disabled.");
+    router.push('/'); // Arahkan ke root yang akan redirect ke dashboard
   }
 
   const userAvatarFallback = user?.email?.charAt(0).toUpperCase() || <UserIcon className="h-4 w-4" />;
@@ -53,7 +51,7 @@ export function Header({ user }: { user: User | null }) {
             </Avatar>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>{user?.email || 'My Account'}</DropdownMenuLabel>
+            <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem>Settings</DropdownMenuItem>
             <DropdownMenuItem>Support</DropdownMenuItem>
