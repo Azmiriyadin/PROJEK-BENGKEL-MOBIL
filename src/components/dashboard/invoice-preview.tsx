@@ -3,7 +3,7 @@
 import { useRef, useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Settings, ImageDown, PlusCircle, Trash2, Loader2 } from 'lucide-react';
+import { Settings, ImageDown, PlusCircle, Trash2, Loader2, Printer } from 'lucide-react';
 import type { ServiceAppointmentWithDetails, InventoryItem as TInventoryItem } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
@@ -11,7 +11,6 @@ import { useToast } from '@/hooks/use-toast';
 import { createSupabaseBrowserClient } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { AddInvoiceItemDialog } from './add-invoice-item-dialog';
-import { ScrollArea } from '../ui/scroll-area';
 
 type InvoiceLineItem = {
   id: string; // Can be inventory item id or a generated one for custom items
@@ -42,6 +41,9 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const [isSaving, setIsSaving] = useState(false);
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
   const [inventory, setInventory] = useState<TInventoryItem[]>([]);
+  
+  // A unique ID for the printable content area
+  const invoiceContentId = `invoice-content-scroll-${appointment.id}`;
 
   // Fetch inventory items on mount
   useEffect(() => {
@@ -114,18 +116,19 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         }
 
         // 3. Generate and download image
-        const canvas = await html2canvas(invoiceRef.current, { 
-            scale: 2,
-            useCORS: true,
-            allowTaint: true,
-            windowWidth: invoiceRef.current.scrollWidth,
-            windowHeight: invoiceRef.current.scrollHeight,
-        });
-
-        const link = document.createElement('a');
-        link.download = `invoice-${appointment.id.substring(0,6)}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        const elementToCapture = document.getElementById(invoiceContentId);
+        if (elementToCapture) {
+             const canvas = await html2canvas(elementToCapture, { 
+                scale: 2,
+                windowHeight: elementToCapture.scrollHeight 
+            });
+            const link = document.createElement('a');
+            link.download = `invoice-${appointment.id.substring(0,6)}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        } else {
+            throw new Error('Could not find the invoice content to capture.');
+        }
         
         toast({
         title: "Invoice Saved & Downloaded!",
@@ -144,6 +147,26 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         setIsSaving(false);
     }
   };
+  
+  const handlePrint = () => {
+    const printContent = document.getElementById(invoiceContentId);
+    if (printContent) {
+        const printWindow = window.open('', '', 'height=800,width=800');
+        printWindow?.document.write('<html><head><title>Print Invoice</title>');
+        // We need to inject the Tailwind styles for printing
+        const styles = Array.from(document.styleSheets)
+            .map(s => Array.from(s.cssRules).map(r => r.cssText).join('\n'))
+            .join('\n');
+        printWindow?.document.write(`<style>${styles}</style></head><body>`);
+        printWindow?.document.write(printContent.innerHTML);
+        printWindow?.document.write('</body></html>');
+        printWindow?.document.close();
+        printWindow?.focus();
+        setTimeout(() => {
+            printWindow?.print();
+        }, 500); // Wait for content to render
+    }
+  }
 
 
   return (
@@ -160,68 +183,70 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             </Button>
           )}
           {isArchived && (
-            <Button onClick={() => window.print()}>
+            <Button onClick={handlePrint}>
+                <Printer className="mr-2 h-4 w-4" />
                 Print / Save PDF
             </Button>
           )}
       </div>
 
-       {/* Visible scrollable area for UI */}
-       <ScrollArea className="max-h-[60vh] p-6 pt-0 border rounded-md">
-            <InvoiceContent forDisplay={true} />
-       </ScrollArea>
-
-       {/* Hidden, full-size version for capturing */}
-       <div className="absolute -left-[9999px] top-0 w-[800px] bg-card p-6" ref={invoiceRef}>
-           <InvoiceContent forDisplay={false}/>
-       </div>
-
+      <div ref={invoiceRef} className="bg-card" id={invoiceContentId}>
+         <div className="print-content p-6">
+            <InvoiceContent />
+         </div>
+      </div>
     </>
   );
 
-  function InvoiceContent({ forDisplay }: { forDisplay: boolean }) {
+  function InvoiceContent() {
     return (
-      <div className="print-content">
-        <header className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-3">
+      <>
+        <header className="flex items-start justify-between mb-8">
+            <div className="flex items-center gap-4">
                 <div className="bg-primary text-primary-foreground p-3 rounded-lg">
                     <Settings className="h-8 w-8" />
                 </div>
                 <div>
-                    <h1 className="text-3xl font-bold font-headline text-primary">Gaspol Garage</h1>
-                    <p className="text-muted-foreground">123 Auto Street, Car City, 12345</p>
+                    <h1 className="text-2xl font-bold font-headline text-primary">Gaspol Garage</h1>
+                    <p className="text-sm text-muted-foreground">123 Auto Street, Car City, 12345</p>
                 </div>
             </div>
             <div className="text-right">
-                <h2 className="text-4xl font-bold text-muted-foreground tracking-tighter">INVOICE</h2>
-                <p className="text-sm">#INV-{appointment.id.substring(0, 8)}</p>
+                <h2 className="text-3xl font-bold text-muted-foreground tracking-tighter">INVOICE</h2>
+                <p className="text-xs text-muted-foreground">#INV-{appointment.id.substring(0, 8).toUpperCase()}</p>
             </div>
         </header>
 
         <div className="grid grid-cols-2 gap-8 mb-8">
             <div>
-                <h3 className="font-semibold mb-2">Billed To:</h3>
+                <h3 className="text-sm font-semibold mb-2 text-muted-foreground">Billed To</h3>
                 <p className="font-medium text-lg">{appointment.customers?.name}</p>
                 <p className="text-muted-foreground">{appointment.customers?.address}</p>
                 <p className="text-muted-foreground">{appointment.customers?.email}</p>
             </div>
-            <div className="text-right">
-                <h3 className="font-semibold mb-1">Invoice Date: <span className="font-normal">{format(new Date(), 'PPP')}</span></h3>
-                <h3 className="font-semibold">Service Date: <span className="font-normal">{format(new Date(appointment.scheduled_at), 'PPP')}</span></h3>
+            <div className="text-right space-y-1">
+                 <div>
+                    <h3 className="text-sm font-semibold text-muted-foreground">Invoice Date</h3>
+                    <p className="font-medium">{format(new Date(), 'PPP')}</p>
+                </div>
+                 <div>
+                    <h3 className="text-sm font-semibold text-muted-foreground">Service Date</h3>
+                    <p className="font-medium">{format(new Date(appointment.scheduled_at), 'PPP')}</p>
+                </div>
             </div>
         </div>
 
         <div className="mb-8">
-            <h3 className="font-semibold mb-2">Vehicle Information:</h3>
-            <p className="text-muted-foreground">
+            <h3 className="text-sm font-semibold mb-2 text-muted-foreground">Vehicle Information</h3>
+            <p className="font-medium">
                 {appointment.vehicles?.year} {appointment.vehicles?.make} {appointment.vehicles?.model} - {appointment.vehicles?.license_plate}
             </p>
         </div>
 
-        {!isArchived && forDisplay && (
+        {!isArchived && (
           <div className="no-print my-6">
             <AddInvoiceItemDialog onAddItem={handleAddLineItem} inventory={inventory}>
-              <Button variant="outline" disabled={isSaving}>
+              <Button variant="outline" size="sm" disabled={isSaving}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Service / Item
               </Button>
@@ -229,65 +254,67 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
           </div>
         )}
 
-        <table className="w-full text-sm mb-8">
-            <thead className="bg-muted/50">
-                <tr>
-                    <th className="p-3 text-left font-semibold">Service / Item Description</th>
-                    <th className="p-3 text-center font-semibold">Qty</th>
-                    <th className="p-3 text-right font-semibold">Unit Price</th>
-                    <th className="p-3 text-right font-semibold">Total</th>
-                    {!isArchived && forDisplay && <th className="p-3 text-right font-semibold no-print"></th>}
-                </tr>
-            </thead>
-            <tbody>
-                {lineItems.length === 0 && (
-                  <tr>
-                    <td colSpan={(!isArchived && forDisplay) ? 5 : 4} className="p-8 text-center text-muted-foreground">
-                      No items added to this invoice yet.
-                    </td>
-                  </tr>
-                )}
-                {lineItems.map((item) => (
-                <tr key={item.id} className="border-b">
-                    <td className="p-3">{item.description}</td>
-                    <td className="p-3 text-center">{item.quantity}</td>
-                    <td className="p-3 text-right">{formatRupiah(item.price)}</td>
-                    <td className="p-3 text-right">{formatRupiah(item.price * item.quantity)}</td>
-                    {!isArchived && forDisplay && (
-                      <td className='p-3 text-right no-print'>
-                        <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id)} disabled={isSaving}>
-                          <Trash2 className='h-4 w-4 text-destructive' />
-                        </Button>
-                      </td>
+        <div className='overflow-x-auto'>
+            <table className="w-full text-sm mb-8">
+                <thead className="bg-muted/50">
+                    <tr>
+                        <th className="p-3 text-left font-semibold rounded-l-lg">Service / Item Description</th>
+                        <th className="p-3 w-16 text-center font-semibold">Qty</th>
+                        <th className="p-3 w-32 text-right font-semibold">Unit Price</th>
+                        <th className="p-3 w-32 text-right font-semibold rounded-r-lg">Total</th>
+                        {!isArchived && <th className="p-3 w-12 text-right font-semibold no-print"></th>}
+                    </tr>
+                </thead>
+                <tbody>
+                    {lineItems.length === 0 && (
+                    <tr>
+                        <td colSpan={isArchived ? 4 : 5} className="p-8 text-center text-muted-foreground">
+                        No items added to this invoice yet.
+                        </td>
+                    </tr>
                     )}
-                </tr>
-                ))}
-            </tbody>
-        </table>
+                    {lineItems.map((item) => (
+                    <tr key={item.id} className="border-b">
+                        <td className="p-3">{item.description}</td>
+                        <td className="p-3 text-center">{item.quantity}</td>
+                        <td className="p-3 text-right">{formatRupiah(item.price)}</td>
+                        <td className="p-3 text-right font-medium">{formatRupiah(item.price * item.quantity)}</td>
+                        {!isArchived && (
+                        <td className='p-3 text-right no-print'>
+                            <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id)} disabled={isSaving}>
+                            <Trash2 className='h-4 w-4 text-destructive' />
+                            </Button>
+                        </td>
+                        )}
+                    </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
         
         <div className="flex justify-end mb-8">
-            <div className="w-full max-w-xs space-y-2">
+            <div className="w-full max-w-sm space-y-2">
                 <div className="flex justify-between">
-                    <span className="text-muted-foreground">Subtotal:</span>
+                    <span className="text-muted-foreground">Subtotal</span>
                     <span className="font-medium">{formatRupiah(subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                    <span className="text-muted-foreground">PPN (11%):</span>
+                    <span className="text-muted-foreground">PPN (11%)</span>
                     <span className="font-medium">{formatRupiah(tax)}</span>
                 </div>
-                <Separator />
-                <div className="flex justify-between text-xl font-bold text-primary">
-                    <span>Total Amount Due:</span>
+                <Separator className="my-2" />
+                <div className="flex justify-between items-center text-lg font-bold text-primary">
+                    <span>Total Amount Due</span>
                     <span>{formatRupiah(total)}</span>
                 </div>
             </div>
         </div>
 
-        <footer className="text-center text-xs text-muted-foreground mt-8">
+        <footer className="text-center text-xs text-muted-foreground mt-12 pt-4 border-t">
             <p>Thank you for your business! Please make payment within 30 days.</p>
             <p>Gaspol Garage | (123) 456-7890 | contact@gaspolgarage.com</p>
         </footer>
-      </div>
+      </>
     )
   }
 }
