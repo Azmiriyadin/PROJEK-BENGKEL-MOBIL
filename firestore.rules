@@ -2,15 +2,12 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Izinkan pengguna yang terotentikasi untuk membaca dan menulis ke koleksi mereka.
-    // Aturan yang lebih spesifik di bawah ini akan menimpa aturan umum ini.
+    // Allow read and write access only to authenticated users.
+    // This is a good starting point. You should refine these rules
+    // for production to be more granular, e.g., a user can only
+    // read/write their own data.
     match /{document=**} {
       allow read, write: if request.auth != null;
-    }
-
-    // Izinkan pembuatan pelanggan oleh pengguna yang terotentikasi.
-    match /customers/{customerId} {
-      allow create: if request.auth != null;
     }
   }
 }

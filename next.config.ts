@@ -30,6 +30,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  env: {
+    NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'coba-6ea3b',
+  },
 };
 
 export default nextConfig;

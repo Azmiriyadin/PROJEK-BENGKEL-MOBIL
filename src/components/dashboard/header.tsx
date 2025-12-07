@@ -12,13 +12,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "../ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Menu, Wrench } from "lucide-react";
+import { Menu, Wrench, LogOut } from "lucide-react";
 import { getImage } from "@/lib/placeholder-images";
+import { useAuthState } from "react-firebase-hooks/auth";
+import { auth } from "@/lib/firebase";
+import { handleSignOut } from "@/app/actions/auth-actions";
 
 
 export function Header() {
   const isMobile = useIsMobile();
+  const [user] = useAuthState(auth);
   const userAvatar = getImage("user-avatar");
+
+  const onLogout = async () => {
+    await handleSignOut();
+  }
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
@@ -35,16 +43,19 @@ export function Header() {
         <DropdownMenuTrigger asChild>
           <Avatar className="cursor-pointer">
             {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt={userAvatar.description} data-ai-hint={userAvatar.imageHint} />}
-            <AvatarFallback>AD</AvatarFallback>
+            <AvatarFallback>{user?.email?.charAt(0).toUpperCase() || 'A'}</AvatarFallback>
           </Avatar>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuLabel>{user?.email || 'My Account'}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem>Settings</DropdownMenuItem>
           <DropdownMenuItem>Support</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Logout</DropdownMenuItem>
+          <DropdownMenuItem onClick={onLogout} className="text-destructive">
+            <LogOut className="mr-2 h-4 w-4" />
+            <span>Logout</span>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>
