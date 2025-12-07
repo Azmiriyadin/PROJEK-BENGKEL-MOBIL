@@ -96,13 +96,12 @@ export function InvoicePreview({ appointment, onInvoiceSaved }: { appointment: S
           </Button>
       </div>
 
-      <div className="rounded-md border no-print">
-          <div ref={invoiceRef} className="bg-card p-8" id="invoice-content-scroll">
-            <InvoiceContent />
-          </div>
+      {/* This is the visible, scrollable invoice content */}
+      <div ref={invoiceRef} className="bg-card" id="invoice-content-scroll">
+        <InvoiceContent />
       </div>
-      
-      {/* This is the hidden, printable version for the image */}
+
+      {/* This is the hidden, printable version for the image generation to capture */}
       <div className="print-area hidden">
         <div className="print-content">
           <InvoiceContent />

@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import type { ServiceAppointmentWithDetails } from '@/lib/types';
 import { InvoicePreview } from './invoice-preview';
+import { ScrollArea } from '../ui/scroll-area';
 
 export function InvoiceActions({ appointment }: { appointment: ServiceAppointmentWithDetails }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -28,7 +29,9 @@ export function InvoiceActions({ appointment }: { appointment: ServiceAppointmen
         <DialogHeader>
           <DialogTitle>Invoice Preview</DialogTitle>
         </DialogHeader>
-        <InvoicePreview appointment={appointment} onInvoiceSaved={() => setIsOpen(false)} />
+        <ScrollArea className="max-h-[70vh] p-6 pt-0">
+          <InvoicePreview appointment={appointment} onInvoiceSaved={() => setIsOpen(false)} />
+        </ScrollArea>
       </DialogContent>
     </Dialog>
   );
