@@ -66,7 +66,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
     return { subtotal, tax, total };
   }, [lineItems]);
 
-  const handleAddLineItem = (item: Omit<InvoiceLineItem, 'id'>) => {
+  const handleAddLineItem = (item: Omit<InvoiceLineItem, 'id' | 'invoice_id'>) => {
     const newItem: InvoiceLineItem = {
       ...item,
       id: `${item.description}-${Date.now()}` // simple unique id for client-side key
@@ -173,7 +173,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         let styles = '';
         for (const sheet of Array.from(document.styleSheets)) {
             try {
-                // This will fail for cross-origin stylesheets
+                // This will fail for cross-origin stylesheets, so we wrap it.
                 styles += Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
             } catch (e) {
                 console.warn('Could not read CSS rules from cross-origin stylesheet', sheet.href);
@@ -216,14 +216,14 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
       <div className="overflow-y-auto">
         <div ref={invoiceRef} className="bg-card" id={invoiceContentId}>
             <div className="p-8">
-                <InvoiceContent />
+                <InvoiceContent items={lineItems} />
             </div>
         </div>
       </div>
     </div>
   );
 
-  function InvoiceContent() {
+  function InvoiceContent({ items }: { items: InvoiceLineItem[]}) {
     return (
       <>
         <header className="flex items-start justify-between mb-8">
@@ -291,14 +291,14 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                     </tr>
                 </thead>
                 <tbody>
-                    {lineItems.length === 0 && (
+                    {items.length === 0 && (
                     <tr>
                         <td colSpan={isArchived ? 4 : 5} className="p-8 text-center text-muted-foreground">
-                        No items added to this invoice yet.
+                        No items added to this invoice.
                         </td>
                     </tr>
                     )}
-                    {lineItems.map((item, index) => (
+                    {items.map((item, index) => (
                     <tr key={item.id || index} className="border-b">
                         <td className="p-3">{item.description}</td>
                         <td className="p-3 text-center">{item.quantity}</td>
