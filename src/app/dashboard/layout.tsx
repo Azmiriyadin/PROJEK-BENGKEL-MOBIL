@@ -8,6 +8,7 @@ import { DashboardNav } from '@/components/dashboard/nav';
 import { Header } from '@/components/dashboard/header';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
+import { seedDatabaseIfEmpty } from '@/lib/seed-on-startup';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [user, loading] = useAuthState(auth);
@@ -16,6 +17,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!loading && !user) {
       router.push('/login');
+    }
+    if (!loading && user) {
+        // Run the seeder function when the user is logged in and ready.
+        seedDatabaseIfEmpty();
     }
   }, [user, loading, router]);
 
