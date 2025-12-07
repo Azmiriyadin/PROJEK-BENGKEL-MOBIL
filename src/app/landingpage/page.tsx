@@ -6,16 +6,14 @@ import { ServicesSection } from '@/components/landing/services-section';
 import { CtaSection } from '@/components/landing/cta-section';
 import { Footer } from '@/components/landing/footer';
 import { cn } from '@/lib/utils';
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
 import type { LandingPageContent } from '@/lib/types';
 
-// Default content in case database fetch fails or is empty
-const defaultContent: LandingPageContent = {
+// Content is now static again
+const staticContent: LandingPageContent = {
   id: '1',
   hero_title: 'Precision Engineering, Peak Performance.',
   hero_subtitle: 'Selamat datang di Gaspol Garage, tempat di mana teknologi canggih bertemu dengan keahlian mekanik untuk memberikan perawatan terbaik bagi kendaraan Anda.',
-  hero_image_url: 'https://images.unsplash.com/photo-1614200179396-2bdb74eb9874?q=80&w=1932&auto=format&fit=crop',
+  hero_image_url: 'https://images.unsplash.com/photo-1549344234-11887a4f1e5e?q=80&w=2070&auto=format&fit=crop',
   services_title: 'Crafted for Car Enthusiasts',
   services_subtitle: 'Kami tidak hanya memperbaiki mobil, kami menyempurnakannya. Setiap layanan dirancang untuk performa, daya tahan, dan kepuasan berkendara.',
   cta_title: 'Ready for a Flawless Drive?',
@@ -23,21 +21,7 @@ const defaultContent: LandingPageContent = {
 };
 
 export default async function LandingPage() {
-  const cookieStore = cookies();
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  let content = defaultContent;
-
-  if (supabaseUrl && supabaseKey) {
-    const supabase = createServerClient(supabaseUrl, supabaseKey, {
-      cookies: { get: (name: string) => cookieStore.get(name)?.value },
-    });
-    const { data } = await supabase.from('landing_page_content').select('*').single();
-    if (data) {
-      content = data;
-    }
-  }
+  const content = staticContent;
 
   return (
     <div className={cn(

@@ -20,7 +20,6 @@ import {
   LifeBuoy,
   Tags,
   History,
-  ShieldCheck,
 } from "lucide-react";
 
 const menuItems = [
@@ -66,14 +65,6 @@ export function DashboardNav() {
       </SidebarContent>
       <SidebarFooter className="p-2 mt-auto border-t border-sidebar-border">
         <SidebarMenu>
-            <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={pathname === '/superadmin'}>
-                    <Link href="/superadmin">
-                        <ShieldCheck className="size-4" />
-                        <span>Super Admin</span>
-                    </Link>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={pathname === '/dashboard/settings'}>
                  <Link href="/dashboard/settings">
