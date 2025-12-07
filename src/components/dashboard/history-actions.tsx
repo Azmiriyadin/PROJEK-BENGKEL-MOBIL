@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import ReactDOM from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Download, Loader2 } from 'lucide-react';
 import type { InvoiceWithDetails, InvoiceLineItem } from '@/lib/types';
@@ -14,54 +13,14 @@ type HistoryActionsProps = {
     invoice: Omit<InvoiceWithDetails, 'invoice_items'>;
 };
 
-// A component to handle the portal and printing logic
-function PrintPortal({ invoice, onDone }: { invoice: InvoiceWithDetails, onDone: () => void }) {
-    const printAreaRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            if (printAreaRef.current) {
-                window.print();
-            }
-        }, 500); // Wait for content to render
-
-        const handleAfterPrint = () => {
-             onDone();
-        };
-
-        window.addEventListener('afterprint', handleAfterPrint);
-
-        return () => {
-            clearTimeout(timer);
-            window.removeEventListener('afterprint', handleAfterPrint);
-        }
-    }, [invoice, onDone]);
-
-    if (typeof document === 'undefined') return null;
-
-    return ReactDOM.createPortal(
-        <div className="print-area">
-            <InvoicePreview
-                appointment={invoice.appointments!} // We know this exists
-                onInvoiceSaved={() => {}}
-                isArchived={true}
-                archivedInvoice={invoice}
-            />
-        </div>,
-        document.body
-    );
-}
-
-
 export function HistoryActions({ invoice: initialInvoice }: HistoryActionsProps) {
   const [isPreparing, setIsPreparing] = useState(false);
-  const [isPrinting, setIsPrinting] = useState(false);
   const [fullInvoice, setFullInvoice] = useState<InvoiceWithDetails | null>(null);
   const isMounted = useMounted();
   const supabase = createSupabaseBrowserClient();
   const { toast } = useToast();
 
-  const handlePrepareAndPrint = async () => {
+  const handlePrepareAndDownload = async () => {
     setIsPreparing(true);
     setFullInvoice(null);
 
@@ -71,9 +30,8 @@ export function HistoryActions({ invoice: initialInvoice }: HistoryActionsProps)
       .select('*')
       .eq('invoice_id', initialInvoice.id);
 
-    setIsPreparing(false);
-
     if (error) {
+      setIsPreparing(false);
       toast({
         variant: 'destructive',
         title: 'Failed to fetch invoice details',
@@ -87,8 +45,9 @@ export function HistoryActions({ invoice: initialInvoice }: HistoryActionsProps)
       invoice_items: items || [],
     };
     
+    // Set the full invoice data and let the InvoicePreview component handle the download
     setFullInvoice(completeInvoice);
-    setIsPrinting(true);
+    // The isPreparing state will be reset from within InvoicePreview
   };
   
   if (!isMounted) {
@@ -108,7 +67,7 @@ export function HistoryActions({ invoice: initialInvoice }: HistoryActionsProps)
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={handlePrepareAndPrint} disabled={isPreparing || isPrinting}>
+      <Button variant="ghost" size="sm" onClick={handlePrepareAndDownload} disabled={isPreparing}>
         {isPreparing ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
@@ -117,8 +76,23 @@ export function HistoryActions({ invoice: initialInvoice }: HistoryActionsProps)
         Download PDF
       </Button>
       
-      {isPrinting && fullInvoice && (
-        <PrintPortal invoice={fullInvoice} onDone={() => setIsPrinting(false)} />
+      {/* 
+        The InvoicePreview is now rendered conditionally and handles its own download logic.
+        It's hidden from the user but rendered in the DOM to be captured by html2canvas.
+      */}
+      {isPreparing && fullInvoice && (
+        <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}>
+             <InvoicePreview
+                appointment={fullInvoice.appointments!}
+                onInvoiceSaved={() => {}} // Not used in this context
+                isArchived={true}
+                archivedInvoice={fullInvoice}
+                onDownloadComplete={() => {
+                  setIsPreparing(false);
+                  setFullInvoice(null);
+                }}
+             />
+        </div>
       )}
     </>
   );

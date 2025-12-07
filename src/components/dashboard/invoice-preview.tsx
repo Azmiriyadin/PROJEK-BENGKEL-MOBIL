@@ -19,6 +19,7 @@ type InvoicePreviewProps = {
   onInvoiceSaved: () => void;
   isArchived?: boolean;
   archivedInvoice?: Omit<InvoiceWithDetails, 'invoice_items'> & { invoice_items: InvoiceLineItem[] };
+  onDownloadComplete?: () => void; // New prop to signal download is done
 };
 
 const formatRupiah = (amount: number) => {
@@ -29,7 +30,7 @@ const formatRupiah = (amount: number) => {
     }).format(amount);
   };
 
-export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false, archivedInvoice }: InvoicePreviewProps) {
+export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false, archivedInvoice, onDownloadComplete }: InvoicePreviewProps) {
   const invoiceRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const supabase = createSupabaseBrowserClient();
@@ -41,6 +42,44 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const [inventory, setInventory] = useState<TInventoryItem[]>([]);
   
   const invoiceContentId = `invoice-content-${appointment.id}`;
+
+  const handleDownloadImage = async () => {
+     if (!invoiceRef.current) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not find invoice content.' });
+        return;
+    }
+    
+    setIsSaving(true);
+    try {
+        const elementToCapture = document.getElementById(invoiceContentId);
+        if (!elementToCapture) throw new Error('Invoice element not found');
+
+        const canvas = await html2canvas(elementToCapture, { scale: 2 });
+        const link = document.createElement('a');
+        link.download = `invoice-${(isArchived ? archivedInvoice?.id : appointment.id).substring(0, 8)}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    } catch(error: any) {
+        toast({ variant: 'destructive', title: 'Download Failed', description: error.message });
+    } finally {
+        setIsSaving(false);
+        if (onDownloadComplete) {
+          onDownloadComplete();
+        }
+    }
+  }
+
+  // Effect to trigger download when in archived mode
+  useEffect(() => {
+    if (isArchived && onDownloadComplete) {
+      // A short delay to ensure the component has rendered before capturing
+      const timer = setTimeout(() => {
+        handleDownloadImage();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isArchived, onDownloadComplete]);
+
 
   // Fetch inventory items on mount for new invoices
   useEffect(() => {
@@ -72,30 +111,6 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
 
   const handleRemoveLineItem = (id: string) => {
     setLineItems(prev => prev.filter(item => item.id !== id));
-  }
-
-
-  const handleDownloadImage = async () => {
-     if (!invoiceRef.current) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Could not find invoice content.' });
-        return;
-    }
-    
-    setIsSaving(true);
-    try {
-        const elementToCapture = document.getElementById(invoiceContentId);
-        if (!elementToCapture) throw new Error('Invoice element not found');
-
-        const canvas = await html2canvas(elementToCapture, { scale: 2 });
-        const link = document.createElement('a');
-        link.download = `invoice-${(isArchived ? archivedInvoice?.id : appointment.id).substring(0, 8)}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-    } catch(error: any) {
-        toast({ variant: 'destructive', title: 'Download Failed', description: error.message });
-    } finally {
-        setIsSaving(false);
-    }
   }
 
 
@@ -178,8 +193,8 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
 
   return (
     <div className="max-h-[80vh] flex flex-col">
-      <div className="p-4 border-b flex justify-end gap-2">
-          {!isArchived && (
+      {!isArchived && (
+          <div className="p-4 border-b flex justify-end gap-2">
             <Button onClick={handleSaveAndDownload} disabled={lineItems.length === 0 || isSaving}>
                 {isSaving ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -188,20 +203,11 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                 )}
                 {isSaving ? 'Saving...' : 'Save & Download Image'}
             </Button>
-          )}
-          {isArchived && (
-            <Button onClick={handleDownloadImage} disabled={isSaving}>
-                 {isSaving ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                    <ImageDown className="mr-2 h-4 w-4" />
-                )}
-                {isSaving ? 'Downloading...' : 'Download as Image'}
-            </Button>
-          )}
-      </div>
+          </div>
+      )}
 
-      <div className="overflow-y-auto">
+
+      <div className={cn(!isArchived && "overflow-y-auto")}>
         <div ref={invoiceRef} className="bg-card">
             <div className="p-8" id={invoiceContentId}>
                 <InvoiceContent items={lineItems} />
@@ -214,8 +220,6 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   function InvoiceContent({ items }: { items: InvoiceLineItem[]}) {
     return (
       <>
-        
-
         <div className="grid grid-cols-2 gap-8 mb-8">
             <div>
                 <h3 className="text-sm font-semibold mb-2 text-muted-foreground">Billed To</h3>
