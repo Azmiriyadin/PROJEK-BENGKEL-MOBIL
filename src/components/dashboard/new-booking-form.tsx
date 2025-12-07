@@ -21,26 +21,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, Clock } from "lucide-react";
 import { cn, createSupabaseBrowserClient } from "@/lib/utils";
-import { format, setHours, setMinutes } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import type { Customer, Vehicle } from "@/lib/types";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { format } from "date-fns";
 
 
 const formSchema = z.object({
   customer_id: z.string().uuid({ message: "Customer is required." }),
   vehicle_id: z.string().uuid({ message: "Vehicle is required." }),
   service_type: z.string().min(1, { message: "Service type is required." }),
-  scheduled_at: z.date({ required_error: "A date and time is required." }),
+  scheduled_at: z.string().refine((val) => !isNaN(Date.parse(val)), {
+    message: "A valid date and time is required.",
+  }),
 });
 
 type NewBookingFormProps = {
@@ -59,7 +54,7 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
     resolver: zodResolver(formSchema),
     defaultValues: {
       service_type: "",
-      scheduled_at: new Date(),
+      scheduled_at: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
     },
   });
 
@@ -68,7 +63,7 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const { error } = await supabase.from("appointments").insert([{
       ...values,
-      scheduled_at: values.scheduled_at.toISOString(),
+      scheduled_at: new Date(values.scheduled_at).toISOString(),
       status: "Scheduled",
     }]);
 
@@ -90,7 +85,6 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
     router.refresh();
   }
   
-  const scheduledAt = form.watch('scheduled_at');
 
   return (
     <Form {...form}>
@@ -164,69 +158,15 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
           control={form.control}
           name="scheduled_at"
           render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Date & Time</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button
-                      variant={"outline"}
-                      className={cn(
-                        "w-full pl-3 text-left font-normal",
-                        !field.value && "text-muted-foreground"
-                      )}
-                    >
-                      {field.value ? (
-                        format(field.value, "PPP p")
-                      ) : (
-                        <span>Pick a date</span>
-                      )}
-                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={field.value}
-                    onSelect={field.onChange}
-                    disabled={(date) =>
-                      date < new Date(new Date().setHours(0,0,0,0))
-                    }
-                    initialFocus
-                  />
-                  <div className="p-3 border-t border-border">
-                    <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-muted-foreground"/>
-                        <p className="text-sm text-muted-foreground">Service Time</p>
-                    </div>
-                     <div className="grid grid-cols-2 gap-2 mt-2">
-                        <Input
-                            type="number"
-                            placeholder="Hour"
-                            value={format(scheduledAt, 'HH')}
-                            onChange={(e) => {
-                                const newDate = setHours(scheduledAt, parseInt(e.target.value) || 0);
-                                form.setValue('scheduled_at', newDate);
-                            }}
-                            min="0"
-                            max="23"
-                        />
-                        <Input
-                            type="number"
-                            placeholder="Minute"
-                            value={format(scheduledAt, 'mm')}
-                            onChange={(e) => {
-                                const newDate = setMinutes(scheduledAt, parseInt(e.target.value) || 0);
-                                form.setValue('scheduled_at', newDate);
-                            }}
-                            min="0"
-                            max="59"
-                        />
-                     </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
+            <FormItem>
+              <FormLabel>Date &amp; Time</FormLabel>
+              <FormControl>
+                <Input
+                  type="datetime-local"
+                  {...field}
+                  min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
+                />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -238,4 +178,3 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
     </Form>
   );
 }
-
