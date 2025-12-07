@@ -49,9 +49,9 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
             <Settings className="h-8 w-8 text-primary-foreground" />
           </div>
-          <CardTitle className="font-headline text-3xl">AutoAssist Pro</CardTitle>
+          <CardTitle className="font-headline text-3xl">Gaspol Garage</CardTitle>
           <CardDescription>
-            Selamat datang kembali! Silakan masuk untuk mengelola workshop Anda.
+            Solusi lengkap untuk manajemen bengkel mobil Anda.
           </CardDescription>
         </CardHeader>
         <CardContent>
