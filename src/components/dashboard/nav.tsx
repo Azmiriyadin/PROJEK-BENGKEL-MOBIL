@@ -19,6 +19,7 @@ import {
   Wrench,
   Settings,
   LifeBuoy,
+  History,
 } from "lucide-react";
 
 const menuItems = [
@@ -27,6 +28,7 @@ const menuItems = [
   { href: "/dashboard/customers", label: "Customers", icon: Users },
   { href: "/dashboard/inventory", label: "Inventory", icon: Boxes },
   { href: "/dashboard/invoices", label: "Invoices", icon: FileText },
+  { href: "/dashboard/history", label: "History", icon: History },
 ];
 
 export function DashboardNav() {

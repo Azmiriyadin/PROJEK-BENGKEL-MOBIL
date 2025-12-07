@@ -61,20 +61,20 @@ export function BookingActions({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={() => handleStatusChange('In Progress')}
-          disabled={appointment.status === 'In Progress' || appointment.status === 'Completed'}
+          disabled={appointment.status === 'In Progress' || appointment.status === 'Completed' || appointment.status === 'Invoiced'}
         >
           Set to "In Progress"
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => handleStatusChange('Completed')}
-          disabled={appointment.status === 'Completed'}
+          disabled={appointment.status === 'Completed' || appointment.status === 'Invoiced'}
         >
           Set to "Completed"
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => handleStatusChange('Cancelled')}
           className="text-destructive"
-          disabled={appointment.status === 'Cancelled' || appointment.status === 'Completed'}
+          disabled={appointment.status === 'Cancelled' || appointment.status === 'Completed' || appointment.status === 'Invoiced'}
         >
           Cancel Appointment
         </DropdownMenuItem>

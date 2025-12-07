@@ -1,6 +1,7 @@
 
 
 
+
 // id, createdAt and updatedAt are managed by the database.
 
 export type Customer = {
@@ -29,7 +30,7 @@ export type ServiceAppointment = {
   vehicle_id: string; // Foreign key to Vehicle
   service_type: string;
   scheduled_at: string; // ISO 8601 timestamp
-  status: 'Scheduled' | 'In Progress' | 'Completed' | 'Cancelled';
+  status: 'Scheduled' | 'In Progress' | 'Completed' | 'Cancelled' | 'Invoiced';
   notes?: string;
   created_at: string;
 };
@@ -47,13 +48,13 @@ export type InventoryItem = {
 
 export type Invoice = {
   id: string;
-  service_id: string;
+  appointment_id: string;
   customer_id: string;
   amount: number;
   issued_at: string;
-  paid_at?: string;
-  status: 'Draft' | 'Sent' | 'Paid' | 'Overdue';
   created_at: string;
+  customers: Pick<Customer, 'id' | 'name'> | null;
+  appointments: Pick<ServiceAppointment, 'id' | 'service_type'> | null;
 };
 
 // This is a helper type for joining data, not a database table

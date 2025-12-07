@@ -7,21 +7,16 @@ import { Wrench, ImageDown } from 'lucide-react';
 import type { ServiceAppointmentWithDetails } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { useToast } from '@/hooks/use-toast';
+import { createSupabaseBrowserClient } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
 
-export function InvoicePreview({ appointment }: { appointment: ServiceAppointmentWithDetails }) {
+export function InvoicePreview({ appointment, onInvoiceSaved }: { appointment: ServiceAppointmentWithDetails, onInvoiceSaved: () => void }) {
   const invoiceRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+  const supabase = createSupabaseBrowserClient();
+  const router = useRouter();
 
-  const handleDownloadImage = () => {
-    if (invoiceRef.current) {
-      html2canvas(invoiceRef.current, { scale: 2 }).then((canvas) => {
-        const link = document.createElement('a');
-        link.download = `invoice-${appointment.id}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-      });
-    }
-  };
 
   // Dummy data for invoice items
   const invoiceItems = [
@@ -34,22 +29,80 @@ export function InvoicePreview({ appointment }: { appointment: ServiceAppointmen
   const tax = subtotal * taxRate;
   const total = subtotal + tax;
 
+  const handleDownloadAndSave = async () => {
+    if (!invoiceRef.current || !appointment.customers) return;
+
+    // 1. Save invoice to database
+    const { data: invoice, error: invoiceError } = await supabase
+      .from('invoices')
+      .insert({
+        appointment_id: appointment.id,
+        customer_id: appointment.customer_id,
+        amount: total,
+        issued_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (invoiceError) {
+      toast({
+        variant: 'destructive',
+        title: 'Database Error',
+        description: `Could not save the invoice: ${invoiceError.message}`,
+      });
+      return;
+    }
+
+    // 2. Update appointment status
+    const { error: appointmentError } = await supabase
+      .from('appointments')
+      .update({ status: 'Invoiced' })
+      .eq('id', appointment.id);
+
+    if (appointmentError) {
+      // We should ideally handle rollback here, but for now, just notify.
+      toast({
+        variant: 'destructive',
+        title: 'Database Error',
+        description: `Could not update appointment status: ${appointmentError.message}`,
+      });
+      return;
+    }
+
+    // 3. Generate and download image
+    html2canvas(invoiceRef.current, { scale: 2 }).then((canvas) => {
+      const link = document.createElement('a');
+      link.download = `invoice-${appointment.id.substring(0,6)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+    
+    toast({
+      title: "Invoice Saved & Downloaded!",
+      description: "The transaction has been moved to History.",
+    });
+
+    onInvoiceSaved(); // Close the dialog
+    router.refresh(); // Refresh data on invoices & history page
+  };
+
+
   return (
     <>
       <div className="no-print mb-4 flex justify-end gap-2">
-          <Button onClick={handleDownloadImage}>
+          <Button onClick={handleDownloadAndSave}>
               <ImageDown className="mr-2 h-4 w-4" />
               Download as Image
           </Button>
       </div>
 
-      <ScrollArea className="h-[60vh] rounded-md border no-print">
+      <div className="rounded-md border no-print">
           <div ref={invoiceRef} className="bg-card p-8" id="invoice-content-scroll">
             <InvoiceContent />
           </div>
-      </ScrollArea>
+      </div>
       
-      {/* This is the hidden, printable version */}
+      {/* This is the hidden, printable version for the image */}
       <div className="print-area hidden">
         <div className="print-content">
           <InvoiceContent />
