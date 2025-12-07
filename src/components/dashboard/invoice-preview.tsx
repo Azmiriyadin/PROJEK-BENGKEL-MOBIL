@@ -169,9 +169,17 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
     if (printContent) {
         const printWindow = window.open('', '', 'height=800,width=800');
         printWindow?.document.write('<html><head><title>Print Invoice</title>');
-        const styles = Array.from(document.styleSheets)
-            .map(s => Array.from(s.cssRules).map(r => r.cssText).join('\n'))
-            .join('\n');
+        
+        let styles = '';
+        for (const sheet of Array.from(document.styleSheets)) {
+            try {
+                // This will fail for cross-origin stylesheets
+                styles += Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+            } catch (e) {
+                console.warn('Could not read CSS rules from cross-origin stylesheet', sheet.href);
+            }
+        }
+        
         printWindow?.document.write(`<style>${styles}</style></head><body>`);
         printWindow?.document.write(printContent.innerHTML);
         printWindow?.document.write('</body></html>');
