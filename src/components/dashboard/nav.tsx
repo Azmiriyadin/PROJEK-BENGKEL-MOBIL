@@ -19,7 +19,7 @@ import {
   Settings,
   LifeBuoy,
   Tags,
-  History, // Import the History icon
+  History, 
 } from "lucide-react";
 
 const menuItems = [
@@ -29,7 +29,7 @@ const menuItems = [
   { href: "/dashboard/inventory", label: "Inventory", icon: Boxes },
   { href: "/dashboard/services", label: "Service Types", icon: Tags },
   { href: "/dashboard/invoices", label: "Invoices", icon: FileText },
-  { href: "/dashboard/history", label: "History", icon: History }, // Add History to the menu
+  { href: "/dashboard/history", label: "History", icon: History },
 ];
 
 export function DashboardNav() {
@@ -66,9 +66,11 @@ export function DashboardNav() {
       <SidebarFooter className="p-2 mt-auto border-t border-sidebar-border">
         <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton className="justify-start">
+              <SidebarMenuButton asChild isActive={pathname === '/dashboard/settings'}>
+                 <Link href="/dashboard/settings">
                   <Settings className="size-4" />
                   <span>Settings</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
