@@ -18,7 +18,6 @@ import {
   FileText,
   Settings,
   LifeBuoy,
-  History,
   Tags,
 } from "lucide-react";
 
@@ -29,7 +28,6 @@ const menuItems = [
   { href: "/dashboard/inventory", label: "Inventory", icon: Boxes },
   { href: "/dashboard/services", label: "Service Types", icon: Tags },
   { href: "/dashboard/invoices", label: "Invoices", icon: FileText },
-  { href: "/dashboard/history", label: "History", icon: History },
 ];
 
 export function DashboardNav() {
