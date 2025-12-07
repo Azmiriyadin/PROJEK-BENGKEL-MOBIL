@@ -1,20 +1,28 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Wrench, ImageDown } from 'lucide-react';
-import type { ServiceAppointmentWithDetails } from '@/lib/types';
+import { Wrench, ImageDown, PlusCircle, Trash2 } from 'lucide-react';
+import type { ServiceAppointmentWithDetails, InventoryItem as TInventoryItem } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { createSupabaseBrowserClient } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
+import { AddInvoiceItemDialog } from './add-invoice-item-dialog';
+
+type InvoiceLineItem = {
+  id: string; // Can be inventory item id or a generated one for custom items
+  description: string;
+  quantity: number;
+  price: number;
+}
 
 type InvoicePreviewProps = {
   appointment: ServiceAppointmentWithDetails;
   onInvoiceSaved: () => void;
-  isArchived?: boolean; // New prop to indicate if it's a historical view
+  isArchived?: boolean;
 };
 
 export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false }: InvoicePreviewProps) {
@@ -22,21 +30,49 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const { toast } = useToast();
   const supabase = createSupabaseBrowserClient();
   const router = useRouter();
+  const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
+  const [inventory, setInventory] = useState<TInventoryItem[]>([]);
+
+  // Fetch inventory items on mount
+  useState(() => {
+    const fetchInventory = async () => {
+      const { data } = await supabase.from('inventory').select('*');
+      setInventory(data || []);
+    };
+    fetchInventory();
+  });
 
 
-  // Dummy data for invoice items
-  const invoiceItems = [
-    { description: 'Standard Oil Change (Parts & Labor)', quantity: 1, price: 75.00 },
-    { description: 'Tire Rotation', quantity: 1, price: 25.00 },
-    { description: 'Air Filter Replacement', quantity: 1, price: 45.50 },
-  ];
-  const subtotal = invoiceItems.reduce((acc, item) => acc + item.price, 0);
-  const taxRate = 0.08; // 8%
-  const tax = subtotal * taxRate;
-  const total = subtotal + tax;
+  const { subtotal, tax, total } = useMemo(() => {
+    const subtotal = lineItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+    const taxRate = 0.08; // 8%
+    const tax = subtotal * taxRate;
+    const total = subtotal + tax;
+    return { subtotal, tax, total };
+  }, [lineItems]);
+
+  const handleAddLineItem = (item: Omit<InvoiceLineItem, 'id'>) => {
+    const newItem: InvoiceLineItem = {
+      ...item,
+      id: `${item.description}-${Date.now()}` // simple unique id
+    };
+    setLineItems(prev => [...prev, newItem]);
+  }
+
+  const handleRemoveLineItem = (id: string) => {
+    setLineItems(prev => prev.filter(item => item.id !== id));
+  }
+
 
   const handleDownloadAndSave = async () => {
-    if (!invoiceRef.current || !appointment.customers) return;
+    if (!invoiceRef.current || !appointment.customers || lineItems.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Cannot Save Invoice',
+        description: 'Please add at least one item to the invoice before saving.',
+      });
+      return;
+    }
 
     // 1. Save invoice to database
     const { data: invoice, error: invoiceError } = await supabase
@@ -66,7 +102,6 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
       .eq('id', appointment.id);
 
     if (appointmentError) {
-      // We should ideally handle rollback here, but for now, just notify.
       toast({
         variant: 'destructive',
         title: 'Database Error',
@@ -96,14 +131,13 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   return (
     <>
       <div className="no-print mb-4 flex justify-end gap-2">
-          {/* Only show the save button if it's not an archived invoice */}
           {!isArchived && (
-            <Button onClick={handleDownloadAndSave}>
+            <Button onClick={handleDownloadAndSave} disabled={lineItems.length === 0}>
                 <ImageDown className="mr-2 h-4 w-4" />
                 Save & Download Image
             </Button>
           )}
-           {isArchived && (
+          {isArchived && (
             <Button onClick={() => window.print()}>
                 Print / Save PDF
             </Button>
@@ -157,21 +191,48 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             </p>
         </div>
 
+        {!isArchived && (
+          <div className="no-print my-6">
+            <AddInvoiceItemDialog onAddItem={handleAddLineItem} inventory={inventory}>
+              <Button variant="outline">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Service / Item
+              </Button>
+            </AddInvoiceItemDialog>
+          </div>
+        )}
 
         <table className="w-full text-sm mb-8">
             <thead className="bg-muted/50">
                 <tr>
                     <th className="p-3 text-left font-semibold">Service / Item Description</th>
                     <th className="p-3 text-center font-semibold">Qty</th>
-                    <th className="p-3 text-right font-semibold">Amount</th>
+                    <th className="p-3 text-right font-semibold">Unit Price</th>
+                    <th className="p-3 text-right font-semibold">Total</th>
+                    {!isArchived && <th className="p-3 text-right font-semibold no-print"></th>}
                 </tr>
             </thead>
             <tbody>
-                {invoiceItems.map((item, index) => (
-                <tr key={index} className="border-b">
+                {lineItems.length === 0 && (
+                  <tr>
+                    <td colSpan={isArchived ? 4 : 5} className="p-8 text-center text-muted-foreground">
+                      No items added to this invoice yet.
+                    </td>
+                  </tr>
+                )}
+                {lineItems.map((item) => (
+                <tr key={item.id} className="border-b">
                     <td className="p-3">{item.description}</td>
                     <td className="p-3 text-center">{item.quantity}</td>
                     <td className="p-3 text-right">${item.price.toFixed(2)}</td>
+                    <td className="p-3 text-right">${(item.price * item.quantity).toFixed(2)}</td>
+                    {!isArchived && (
+                      <td className='p-3 text-right no-print'>
+                        <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id)}>
+                          <Trash2 className='h-4 w-4 text-destructive' />
+                        </Button>
+                      </td>
+                    )}
                 </tr>
                 ))}
             </tbody>
@@ -184,7 +245,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                     <span className="font-medium">${subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
-                    <span className="text-muted-foreground">Tax ({ (taxRate * 100).toFixed(0) }%):</span>
+                    <span className="text-muted-foreground">Tax ({ (0.08 * 100).toFixed(0) }%):</span>
                     <span className="font-medium">${tax.toFixed(2)}</span>
                 </div>
                 <Separator />

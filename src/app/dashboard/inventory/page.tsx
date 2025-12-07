@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { InventorySuggestion } from "@/components/dashboard/inventory-suggestion";
 import type { InventoryItem } from '@/lib/types';
 import { AddInventoryItemDialog } from '@/components/dashboard/add-inventory-item-dialog';
+import { AddDummyInventoryButton } from '@/components/dashboard/add-dummy-inventory-button';
 
 async function getInventory(supabase: ReturnType<typeof createServerClient>) {
     const { data, error } = await supabase.from('inventory').select('*').order('name');
@@ -64,7 +65,10 @@ export default async function InventoryPage() {
     return (
         <>
             <PageHeader title="Inventory" description="Manage your spare parts and supplies.">
-                <AddInventoryItemDialog />
+                <div className='flex gap-2'>
+                    <AddDummyInventoryButton />
+                    <AddInventoryItemDialog />
+                </div>
             </PageHeader>
             <div className="grid gap-8">
                 <InventorySuggestion />
