@@ -74,9 +74,11 @@ export function DashboardNav() {
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton className="justify-start">
+               <SidebarMenuButton asChild isActive={pathname === '/dashboard/help'}>
+                 <Link href="/dashboard/help">
                   <LifeBuoy className="size-4" />
                   <span>Help</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
         </SidebarMenu>
