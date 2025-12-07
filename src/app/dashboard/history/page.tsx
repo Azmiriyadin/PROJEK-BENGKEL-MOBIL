@@ -21,9 +21,10 @@ import { format } from "date-fns";
 import type { InvoiceWithDetails } from '@/lib/types';
 import { HistoryActions } from '@/components/dashboard/history-actions';
 
-async function getInvoices(supabase: ReturnType<typeof createServerClient>): Promise<InvoiceWithDetails[]> {
-    // Step 1: Fetch invoices with nested customer and appointment data.
-    const { data: invoices, error: invoicesError } = await supabase
+// Simplified getInvoices function to avoid complex joins that were causing errors.
+// Invoice items will now be fetched on-demand in the action component.
+async function getInvoices(supabase: ReturnType<typeof createServerClient>): Promise<Omit<InvoiceWithDetails, 'invoice_items'>[]> {
+    const { data: invoices, error } = await supabase
         .from('invoices')
         .select(`
             id,
@@ -47,35 +48,13 @@ async function getInvoices(supabase: ReturnType<typeof createServerClient>): Pro
         `)
         .order('issued_at', { ascending: false });
 
-    if (invoicesError) {
-        console.error("Error fetching invoices:", invoicesError);
+    if (error) {
+        console.error("Error fetching invoices:", error);
         return [];
     }
-    if (!invoices) {
-        return [];
-    }
-
-    // Step 2: Fetch all invoice items.
-    const { data: allItems, error: itemsError } = await supabase
-        .from('invoice_items')
-        .select('*');
-
-    if (itemsError) {
-        console.error("Error fetching invoice items:", itemsError);
-        // Return invoices without items if items fetch fails
-        return invoices.map(inv => ({ ...inv, invoice_items: [] })) as InvoiceWithDetails[];
-    }
-
-    // Step 3: Manually map items to their respective invoices.
-    const invoicesWithItems = invoices.map(invoice => {
-        const itemsForInvoice = allItems.filter(item => item.invoice_id === invoice.id);
-        return {
-            ...invoice,
-            invoice_items: itemsForInvoice
-        };
-    });
-
-    return invoicesWithItems as InvoiceWithDetails[];
+    
+    // We return the data without invoice_items, as they will be fetched on demand.
+    return invoices as Omit<InvoiceWithDetails, 'invoice_items'>[];
 }
 
 
@@ -140,7 +119,7 @@ export default async function HistoryPage() {
                                     <TableCell>{format(new Date(invoice.issued_at), "PPP")}</TableCell>
                                     <TableCell className="text-right font-medium">{formatRupiah(invoice.amount)}</TableCell>
                                     <TableCell className="text-right">
-                                       <HistoryActions invoice={invoice} />
+                                       <HistoryActions invoice={invoice as InvoiceWithDetails} />
                                     </TableCell>
                                 </TableRow>
                             ))}
