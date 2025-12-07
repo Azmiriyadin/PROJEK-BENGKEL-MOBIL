@@ -1,3 +1,4 @@
+
 'use server';
 
 import { createServerClient } from '@supabase/ssr';
@@ -17,7 +18,7 @@ export async function setupLandingPageTable() {
         cookies: { get: (name: string) => cookieStore.get(name)?.value },
     });
 
-    // 1. Create the table
+    // 1. Create the table using the 'exec' RPC function
     const { error: tableError } = await supabase.rpc('exec', {
         sql: `
             CREATE TABLE IF NOT EXISTS public.landing_page_content (
@@ -35,28 +36,31 @@ export async function setupLandingPageTable() {
     });
 
     if (tableError) {
-        return { error: `Failed to create table: ${tableError.message}` };
+        // Log the specific error for debugging if table creation fails.
+        console.error('Database setup error:', tableError.message);
+        return { error: `Failed to create table: ${tableError.message}. Ensure the 'exec' RPC function exists in your database.` };
     }
 
     // 2. Insert the initial row of data
     const { error: insertError } = await supabase
         .from('landing_page_content')
         .insert({ 
-            id: '1',
+            id: '1', // Assign a static ID since there's only one row
             hero_title: 'Precision Engineering, Peak Performance.',
             hero_subtitle: 'Selamat datang di Gaspol Garage, tempat di mana teknologi canggih bertemu dengan keahlian mekanik untuk memberikan perawatan terbaik bagi kendaraan Anda.',
-            hero_image_url: 'https://images.unsplash.com/photo-1614200179396-2bdb74eb9874?q=80&w=1932&auto=format&fit=crop',
+            hero_image_url: 'https://images.unsplash.com/photo-1549344234-11887a4f1e5e?q=80&w=2070&auto=format&fit=crop',
             services_title: 'Crafted for Car Enthusiasts',
             services_subtitle: 'Kami tidak hanya memperbaiki mobil, kami menyempurnakannya. Setiap layanan dirancang untuk performa, daya tahan, dan kepuasan berkendara.',
             cta_title: 'Ready for a Flawless Drive?',
             cta_subtitle: 'Mobil Anda layak mendapatkan yang terbaik. Pesan jadwal servis Anda di Gaspol Garage dan rasakan perbedaannya.',
         });
 
-    // Ignore duplicate error, which is fine.
+    // Ignore '23505' which is a unique violation error (meaning the row already exists), which is fine.
     if (insertError && insertError.code !== '23505') {
          return { error: `Failed to insert initial data: ${insertError.message}` };
     }
 
+    // Revalidate paths to reflect changes immediately
     revalidatePath('/dashboard/superadmin');
     revalidatePath('/landingpage');
 
