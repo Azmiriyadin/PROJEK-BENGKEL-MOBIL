@@ -14,6 +14,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription
 } from "@/components/ui/card";
 import { format } from "date-fns";
 import type { ServiceAppointmentWithDetails } from '@/lib/types';
@@ -28,6 +29,7 @@ async function getCompletedServices(supabase: ReturnType<typeof createServerClie
             customers (id, name, email, address),
             vehicles (id, make, model, year, license_plate)
         `)
+        // Fetch services that are 'Completed' but not yet 'Invoiced'
         .eq('status', 'Completed')
         .order('scheduled_at', { ascending: false });
 
@@ -67,7 +69,10 @@ export default async function InvoicesPage() {
             <PageHeader title="Invoices" description="Generate and track invoices for completed services." />
             <Card>
                 <CardHeader>
-                    <CardTitle>Completed Services Ready for Invoicing</CardTitle>
+                    <CardTitle>Ready for Invoicing</CardTitle>
+                    <CardDescription>
+                        The following services are marked as "Completed" and are ready to be invoiced.
+                    </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -94,8 +99,8 @@ export default async function InvoicesPage() {
                             ))}
                             {completedServices.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center text-muted-foreground">
-                                        No services completed recently.
+                                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                        No services are currently awaiting invoicing.
                                     </TableCell>
                                 </TableRow>
                             )}

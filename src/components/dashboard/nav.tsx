@@ -19,6 +19,7 @@ import {
   Settings,
   LifeBuoy,
   Tags,
+  History, // Import the History icon
 } from "lucide-react";
 
 const menuItems = [
@@ -28,6 +29,7 @@ const menuItems = [
   { href: "/dashboard/inventory", label: "Inventory", icon: Boxes },
   { href: "/dashboard/services", label: "Service Types", icon: Tags },
   { href: "/dashboard/invoices", label: "Invoices", icon: FileText },
+  { href: "/dashboard/history", label: "History", icon: History }, // Add History to the menu
 ];
 
 export function DashboardNav() {

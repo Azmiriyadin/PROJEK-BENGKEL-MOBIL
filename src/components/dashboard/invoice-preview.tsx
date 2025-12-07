@@ -119,14 +119,16 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             throw new Error(`Could not save invoice items: ${itemsError.message}`);
         }
 
-        // 3. Update appointment status
+        // 3. Update appointment status to 'Invoiced'
         const { error: appointmentError } = await supabase
         .from('appointments')
         .update({ status: 'Invoiced' })
         .eq('id', appointment.id);
 
         if (appointmentError) {
-            throw new Error(`Could not update appointment status: ${appointmentError.message}`);
+            // This is a bit tricky, the invoice is saved but status is not.
+            // For now, we'll just log this error. In a real app, you might want a more robust retry/reconciliation mechanism.
+            console.error("Failed to update appointment status, but invoice was created:", appointmentError);
         }
 
         // 4. Generate and download image
@@ -170,7 +172,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             try {
                 // This will fail for cross-origin stylesheets, so we wrap it.
                 if (sheet.cssRules) {
-                    styles += Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+                    styles += Array.from(sheet.cssRules).map(rule => rule.cssText).join('\\n');
                 }
             } catch (e) {
                 console.warn('Could not read CSS rules from cross-origin stylesheet', sheet.href);
@@ -211,8 +213,8 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
       </div>
 
       <div className="overflow-y-auto">
-        <div ref={invoiceRef} className="bg-card" id={invoiceContentId}>
-            <div className="p-8">
+        <div ref={invoiceRef} className="bg-card">
+            <div className="p-8" id={invoiceContentId}>
                 <InvoiceContent items={lineItems} />
             </div>
         </div>
