@@ -2,6 +2,7 @@
 
 
 
+
 // id, createdAt and updatedAt are managed by the database.
 
 export type Customer = {
@@ -61,4 +62,12 @@ export type Invoice = {
 export type ServiceAppointmentWithDetails = ServiceAppointment & {
     customers: Pick<Customer, 'id' | 'name' | 'email' | 'address'> | null;
     vehicles: Pick<Vehicle, 'id' | 'make' | 'model' | 'year' | 'license_plate'> | null;
+}
+
+// This is a helper type for the history page to get all nested details
+export type InvoiceWithDetails = Invoice & {
+    customers: Pick<Customer, 'id' | 'name' | 'email' | 'address'> | null;
+    appointments: (ServiceAppointment & {
+        vehicles: Pick<Vehicle, 'id' | 'make' | 'model' | 'year' | 'license_plate'> | null;
+    }) | null;
 }

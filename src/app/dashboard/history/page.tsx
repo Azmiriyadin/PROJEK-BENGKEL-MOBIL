@@ -16,7 +16,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { format } from "date-fns";
-import type { Invoice } from '@/lib/types';
+import type { InvoiceWithDetails } from '@/lib/types';
+import { HistoryActions } from '@/components/dashboard/history-actions';
 
 
 async function getInvoiceHistory(supabase: ReturnType<typeof createServerClient>) {
@@ -24,8 +25,11 @@ async function getInvoiceHistory(supabase: ReturnType<typeof createServerClient>
         .from('invoices')
         .select(`
             *,
-            customers (id, name),
-            appointments (id, service_type)
+            customers (id, name, email, address),
+            appointments (
+                *,
+                vehicles (id, make, model, year, license_plate)
+            )
         `)
         .order('issued_at', { ascending: false });
 
@@ -33,7 +37,7 @@ async function getInvoiceHistory(supabase: ReturnType<typeof createServerClient>
         console.error("Error fetching invoice history:", error);
         return [];
     }
-    return data as Invoice[];
+    return data as InvoiceWithDetails[];
 }
 
 
@@ -76,6 +80,7 @@ export default async function HistoryPage() {
                                 <TableHead>Service</TableHead>
                                 <TableHead>Date Issued</TableHead>
                                 <TableHead className="text-right">Amount</TableHead>
+                                <TableHead className="text-right">Action</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -86,11 +91,14 @@ export default async function HistoryPage() {
                                     <TableCell>{invoice.appointments?.service_type || 'N/A'}</TableCell>
                                     <TableCell>{format(new Date(invoice.issued_at), "PPP")}</TableCell>
                                     <TableCell className="text-right">${invoice.amount.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right">
+                                        <HistoryActions invoice={invoice} />
+                                    </TableCell>
                                 </TableRow>
                             ))}
                             {invoiceHistory.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                    <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                                         No transaction history found.
                                     </TableCell>
                                 </TableRow>

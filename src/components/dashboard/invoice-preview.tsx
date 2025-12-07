@@ -11,7 +11,13 @@ import { useToast } from '@/hooks/use-toast';
 import { createSupabaseBrowserClient } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 
-export function InvoicePreview({ appointment, onInvoiceSaved }: { appointment: ServiceAppointmentWithDetails, onInvoiceSaved: () => void }) {
+type InvoicePreviewProps = {
+  appointment: ServiceAppointmentWithDetails;
+  onInvoiceSaved: () => void;
+  isArchived?: boolean; // New prop to indicate if it's a historical view
+};
+
+export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false }: InvoicePreviewProps) {
   const invoiceRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const supabase = createSupabaseBrowserClient();
@@ -90,22 +96,24 @@ export function InvoicePreview({ appointment, onInvoiceSaved }: { appointment: S
   return (
     <>
       <div className="no-print mb-4 flex justify-end gap-2">
-          <Button onClick={handleDownloadAndSave}>
-              <ImageDown className="mr-2 h-4 w-4" />
-              Download as Image
-          </Button>
+          {/* Only show the save button if it's not an archived invoice */}
+          {!isArchived && (
+            <Button onClick={handleDownloadAndSave}>
+                <ImageDown className="mr-2 h-4 w-4" />
+                Save & Download Image
+            </Button>
+          )}
+           {isArchived && (
+            <Button onClick={() => window.print()}>
+                Print / Save PDF
+            </Button>
+          )}
       </div>
 
-      {/* This is the visible, scrollable invoice content */}
-      <div ref={invoiceRef} className="bg-card" id="invoice-content-scroll">
-        <InvoiceContent />
-      </div>
-
-      {/* This is the hidden, printable version for the image generation to capture */}
-      <div className="print-area hidden">
-        <div className="print-content">
-          <InvoiceContent />
-        </div>
+      <div ref={invoiceRef} className="bg-card print-area" id="invoice-content-scroll">
+         <div className="print-content">
+            <InvoiceContent />
+         </div>
       </div>
     </>
   );
