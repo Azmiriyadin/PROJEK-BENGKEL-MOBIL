@@ -17,7 +17,7 @@ export function Header() {
         <div className="flex flex-1 items-center justify-end space-x-2">
           <nav className="flex items-center">
             <Button asChild>
-              <Link href="/dashboard">Book Service</Link>
+              <Link href="/dashboard/bookings">Book Service</Link>
             </Button>
           </nav>
         </div>
