@@ -8,6 +8,10 @@ export async function middleware(request: NextRequest) {
     },
   })
 
+  // Middleware runs in the Edge runtime and doesn't have direct access to .env files.
+  // The check for credentials needs to happen where the client is created.
+  // We'll proceed assuming they are set, and let the server components handle auth.
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -60,10 +64,12 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
+  // Redirect to login if not authenticated and trying to access dashboard
   if (!session && pathname.startsWith('/dashboard')) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
+  // Redirect to dashboard if authenticated and trying to access login or root page
   if (session && (pathname === '/login' || pathname === '/')) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }
