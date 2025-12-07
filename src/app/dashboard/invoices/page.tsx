@@ -1,8 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
-import { FileText } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -19,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { format } from "date-fns";
 import type { ServiceAppointmentWithDetails } from '@/lib/types';
+import { InvoiceActions } from '@/components/dashboard/invoice-actions';
 
 
 async function getCompletedServices(supabase: ReturnType<typeof createServerClient>) {
@@ -26,8 +25,8 @@ async function getCompletedServices(supabase: ReturnType<typeof createServerClie
         .from('appointments')
         .select(`
             *,
-            customers (id, name),
-            vehicles (id, make, model)
+            customers (id, name, email, address),
+            vehicles (id, make, model, year, license_plate)
         `)
         .eq('status', 'Completed')
         .order('scheduled_at', { ascending: false });
@@ -89,10 +88,7 @@ export default async function InvoicesPage() {
                                     <TableCell>{appointment.service_type}</TableCell>
                                     <TableCell>{format(new Date(appointment.scheduled_at), "PPP")}</TableCell>
                                     <TableCell className="text-right">
-                                        <Button variant="outline" size="sm">
-                                            <FileText className="mr-2 h-4 w-4" />
-                                            Generate Invoice
-                                        </Button>
+                                       <InvoiceActions appointment={appointment} />
                                     </TableCell>
                                 </TableRow>
                             ))}

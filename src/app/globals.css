@@ -83,3 +83,29 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  .print-only {
+    display: none;
+  }
+  @media print {
+    .no-print {
+      display: none;
+    }
+    .print-only {
+        display: block;
+    }
+    body {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .print-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        padding: 2rem;
+    }
+  }
+}
