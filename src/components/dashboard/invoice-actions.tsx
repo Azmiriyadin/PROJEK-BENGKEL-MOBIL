@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import type { ServiceAppointmentWithDetails } from '@/lib/types';
 import { InvoicePreview } from './invoice-preview';
