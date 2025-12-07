@@ -1,3 +1,5 @@
+'use server';
+
 import { Header } from '@/components/landing/header';
 import { HeroSection } from '@/components/landing/hero-section';
 import { ServicesSection } from '@/components/landing/services-section';
@@ -17,12 +19,18 @@ export default async function LandingPage() {
   let heroImageAlt = "Mekanik profesional sedang melakukan servis mobil di bawah kap mesin";
 
   try {
-    const result = await generateImage({ prompt: HERO_IMAGE_PROMPT });
-    heroImageUrl = result.imageUrl;
-    heroImageAlt = HERO_IMAGE_PROMPT;
+    // Only attempt to generate image if the API key is likely present.
+    // This is a basic check; a more robust solution might involve a dedicated health check.
+    if (process.env.GEMINI_API_KEY) {
+      const result = await generateImage({ prompt: HERO_IMAGE_PROMPT });
+      heroImageUrl = result.imageUrl;
+      heroImageAlt = HERO_IMAGE_PROMPT;
+    } else {
+      console.warn("AI image generation skipped: GEMINI_API_KEY is not set.");
+    }
   } catch (error) {
     console.error("AI image generation failed, using fallback:", error);
-    // Fallback to the static image if AI generation fails
+    // Fallback to the static image is already handled by the initial variable declaration
   }
 
   return (
