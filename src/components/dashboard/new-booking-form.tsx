@@ -129,7 +129,7 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select a vehicle" />
-                  </Trigger>
+                  </SelectTrigger>
                 </FormControl>
                 <SelectContent>
                   {customerVehicles.map((vehicle) => (
