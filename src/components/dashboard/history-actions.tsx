@@ -1,62 +1,84 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Eye } from 'lucide-react';
+import { Download } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import type { InvoiceWithDetails } from '@/lib/types';
 import { InvoicePreview } from './invoice-preview';
 import { useMounted } from '@/hooks/use-mounted';
 
 export function HistoryActions({ invoice }: { invoice: InvoiceWithDetails }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const isMounted = useMounted();
+  const printTriggered = useRef(false);
+
+  useEffect(() => {
+    if (isPrinting && !printTriggered.current) {
+      printTriggered.current = true;
+      // Give the content a moment to render before printing
+      setTimeout(() => {
+        window.print();
+        // The onafterprint event is not consistently reliable,
+        // so we'll use a timeout as a fallback to close the dialog.
+        setTimeout(() => {
+          setIsPrinting(false);
+          printTriggered.current = false;
+        }, 1000); // 1 second delay
+      }, 500);
+
+       window.onafterprint = () => {
+        setIsPrinting(false);
+        printTriggered.current = false;
+        window.onafterprint = null; // Clean up the event handler
+      };
+    }
+  }, [isPrinting]);
+  
 
   if (!isMounted) {
     return (
       <Button variant="ghost" size="sm" disabled>
-        <Eye className="mr-2 h-4 w-4" />
-        View Invoice
+        <Download className="mr-2 h-4 w-4" />
+        Download PDF
       </Button>
     );
   }
 
-  // The appointment data is nested inside the invoice object from our query
   const appointment = invoice.appointments;
 
   if (!appointment) {
      return <span className="text-xs text-destructive">Error: Appointment data missing.</span>;
   }
+  
+  const handlePrintClick = () => {
+    setIsPrinting(true);
+  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <Eye className="mr-2 h-4 w-4" />
-          View Invoice
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-4xl">
-        <DialogHeader>
-          <DialogTitle>Archived Invoice</DialogTitle>
-           <DialogDescription>
-            This is a read-only view of a past transaction.
-          </DialogDescription>
-        </DialogHeader>
-        <InvoicePreview 
-            appointment={appointment} 
-            onInvoiceSaved={() => setIsOpen(false)}
-            isArchived={true}
-            archivedInvoice={invoice}
-         />
-      </DialogContent>
-    </Dialog>
+    <>
+      <Button variant="ghost" size="sm" onClick={handlePrintClick}>
+        <Download className="mr-2 h-4 w-4" />
+        Download PDF
+      </Button>
+      
+      {isPrinting && (
+        // This is a hidden dialog used to render the printable content
+         <div className="print-area">
+             <div className="print-content">
+                <InvoicePreview 
+                    appointment={appointment} 
+                    onInvoiceSaved={() => {}} // No-op
+                    isArchived={true}
+                    archivedInvoice={invoice}
+                    isPrinting={isPrinting}
+                />
+             </div>
+        </div>
+      )}
+    </>
   );
 }

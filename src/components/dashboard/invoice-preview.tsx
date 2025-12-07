@@ -3,7 +3,7 @@
 import { useRef, useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Settings, ImageDown, PlusCircle, Trash2, Loader2, Printer } from 'lucide-react';
+import { Settings, ImageDown, Trash2, Loader2, Printer } from 'lucide-react';
 import type { ServiceAppointmentWithDetails, InventoryItem as TInventoryItem, InvoiceLineItem, InvoiceWithDetails } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
@@ -18,6 +18,7 @@ type InvoicePreviewProps = {
   onInvoiceSaved: () => void;
   isArchived?: boolean;
   archivedInvoice?: InvoiceWithDetails;
+  isPrinting?: boolean; // New prop to control print behavior
 };
 
 const formatRupiah = (amount: number) => {
@@ -28,7 +29,7 @@ const formatRupiah = (amount: number) => {
     }).format(amount);
   };
 
-export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false, archivedInvoice }: InvoicePreviewProps) {
+export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false, archivedInvoice, isPrinting = false }: InvoicePreviewProps) {
   const invoiceRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const supabase = createSupabaseBrowserClient();
@@ -170,9 +171,8 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         let styles = '';
         for (const sheet of Array.from(document.styleSheets)) {
             try {
-                // This will fail for cross-origin stylesheets, so we wrap it.
                 if (sheet.cssRules) {
-                    styles += Array.from(sheet.cssRules).map(rule => rule.cssText).join('\\n');
+                    styles += Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
                 }
             } catch (e) {
                 console.warn('Could not read CSS rules from cross-origin stylesheet', sheet.href);
@@ -192,7 +192,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
 
 
   return (
-    <div className="max-h-[80vh] flex flex-col">
+    <div className={cn("max-h-[80vh] flex flex-col", isPrinting && "max-h-none")}>
       <div className="no-print p-4 border-b flex justify-end gap-2">
           {!isArchived && (
             <Button onClick={handleDownloadAndSave} disabled={lineItems.length === 0 || isSaving}>
@@ -212,7 +212,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
           )}
       </div>
 
-      <div className="overflow-y-auto">
+      <div className={cn("overflow-y-auto", isPrinting && "overflow-y-visible")}>
         <div ref={invoiceRef} className="bg-card">
             <div className="p-8" id={invoiceContentId}>
                 <InvoiceContent items={lineItems} />
@@ -286,13 +286,13 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                         <th className="p-3 w-16 text-center font-semibold">Qty</th>
                         <th className="p-3 w-32 text-right font-semibold">Unit Price</th>
                         <th className="p-3 w-32 text-right font-semibold rounded-r-lg">Total</th>
-                        {!isArchived && <th className="p-3 w-12 text-right font-semibold no-print"></th>}
+                        {!isArchived && !isPrinting && <th className="p-3 w-12 text-right font-semibold no-print"></th>}
                     </tr>
                 </thead>
                 <tbody>
                     {items.length === 0 && (
                     <tr>
-                        <td colSpan={isArchived ? 4 : 5} className="p-8 text-center text-muted-foreground">
+                        <td colSpan={isArchived || isPrinting ? 4 : 5} className="p-8 text-center text-muted-foreground">
                         No items added to this invoice.
                         </td>
                     </tr>
@@ -303,7 +303,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                         <td className="p-3 text-center">{item.quantity}</td>
                         <td className="p-3 text-right">{formatRupiah(item.price)}</td>
                         <td className="p-3 text-right font-medium">{formatRupiah(item.price * item.quantity)}</td>
-                        {!isArchived && (
+                        {!isArchived && !isPrinting && (
                         <td className='p-3 text-right no-print'>
                             <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id!)} disabled={isSaving}>
                             <Trash2 className='h-4 w-4 text-destructive' />
