@@ -1,5 +1,5 @@
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
+'use client';
+import React, { useEffect, useState } from 'react';
 import { PageHeader } from "@/components/page-header";
 import {
   Table,
@@ -17,14 +17,22 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { format } from "date-fns";
-import type { InvoiceWithDetails } from '@/lib/types';
+import type { InvoiceWithDetails, Invoice, InvoiceLineItem } from '@/lib/types';
 import { HistoryActions } from '@/components/dashboard/history-actions';
+import { createSupabaseBrowserClient } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
-async function getInvoices(supabase: ReturnType<typeof createServerClient>): Promise<InvoiceWithDetails[]> {
-     const { data, error } = await supabase
+async function getInvoices(supabase: ReturnType<typeof createSupabaseBrowserClient>): Promise<InvoiceWithDetails[]> {
+    // Step 1: Fetch invoices with nested customer and appointment data.
+    const { data: invoices, error: invoicesError } = await supabase
         .from('invoices')
         .select(`
-            *,
+            id,
+            appointment_id,
+            customer_id,
+            amount,
+            issued_at,
+            created_at,
             customers (id, name, email, address),
             appointments (
                 id, 
@@ -36,22 +44,41 @@ async function getInvoices(supabase: ReturnType<typeof createServerClient>): Pro
                 customer_id, 
                 vehicle_id,
                 vehicles (id, make, model, year, license_plate)
-            ),
-            invoice_items (
-              id,
-              description,
-              quantity,
-              price
             )
         `)
         .order('issued_at', { ascending: false });
 
-    if (error) {
-        console.error("Error fetching invoices:", error);
+    if (invoicesError) {
+        console.error("Error fetching invoices:", invoicesError);
         return [];
     }
-    return data as InvoiceWithDetails[];
+    if (!invoices) {
+        return [];
+    }
+
+    // Step 2: Fetch all invoice items.
+    const { data: allItems, error: itemsError } = await supabase
+        .from('invoice_items')
+        .select('*');
+
+    if (itemsError) {
+        console.error("Error fetching invoice items:", itemsError);
+        // Return invoices without items if items fetch fails
+        return invoices.map(inv => ({ ...inv, invoice_items: [] })) as InvoiceWithDetails[];
+    }
+
+    // Step 3: Manually map items to their respective invoices.
+    const invoicesWithItems = invoices.map(invoice => {
+        const itemsForInvoice = allItems.filter(item => item.invoice_id === invoice.id);
+        return {
+            ...invoice,
+            invoice_items: itemsForInvoice
+        };
+    });
+
+    return invoicesWithItems as InvoiceWithDetails[];
 }
+
 
 const formatRupiah = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -62,28 +89,21 @@ const formatRupiah = (amount: number) => {
 };
 
 
-export default async function HistoryPage() {
-    const cookieStore = cookies()
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+export default function HistoryPage() {
+    const [invoices, setInvoices] = useState<InvoiceWithDetails[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
-    if (!supabaseUrl || !supabaseKey) {
-        return <div className='p-4'>Supabase credentials are not configured.</div>
-    }
-    
-    const supabase = createServerClient(
-        supabaseUrl,
-        supabaseKey,
-        {
-          cookies: {
-            get(name: string) {
-              return cookieStore.get(name)?.value
-            },
-          },
-        }
-      )
-    
-    const invoices = await getInvoices(supabase);
+    useEffect(() => {
+        const supabase = createSupabaseBrowserClient();
+        const fetchInvoices = async () => {
+            setIsLoading(true);
+            const data = await getInvoices(supabase);
+            setInvoices(data);
+            setIsLoading(false);
+        };
+        fetchInvoices();
+    }, []);
+
 
     return (
         <>
@@ -107,7 +127,18 @@ export default async function HistoryPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {invoices.map((invoice) => (
+                             {isLoading && (
+                                Array.from({ length: 5 }).map((_, i) => (
+                                    <TableRow key={i}>
+                                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                        <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                        <TableCell className="text-right"><Skeleton className="h-4 w-28 ml-auto" /></TableCell>
+                                        <TableCell className="text-right"><Skeleton className="h-8 w-24 ml-auto" /></TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                            {!isLoading && invoices.map((invoice) => (
                                 <TableRow key={invoice.id}>
                                     <TableCell className="font-mono text-xs">#INV-{invoice.id.substring(0,8).toUpperCase()}</TableCell>
                                     <TableCell className="font-medium">{invoice.customers?.name || 'Unknown'}</TableCell>
@@ -118,7 +149,7 @@ export default async function HistoryPage() {
                                     </TableCell>
                                 </TableRow>
                             ))}
-                            {invoices.length === 0 && (
+                            {!isLoading && invoices.length === 0 && (
                                 <TableRow>
                                     <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                                         No invoices have been generated yet.
