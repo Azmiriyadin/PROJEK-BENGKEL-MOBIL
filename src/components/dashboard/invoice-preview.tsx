@@ -214,21 +214,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   function InvoiceContent({ items }: { items: InvoiceLineItem[]}) {
     return (
       <>
-        <header className="flex items-start justify-between mb-8">
-            <div className="flex items-center gap-4">
-                <div className="bg-primary text-primary-foreground p-3 rounded-lg">
-                    <Settings className="h-8 w-8" />
-                </div>
-                <div>
-                    <h1 className="text-2xl font-bold font-headline text-primary">Gaspol Garage</h1>
-                    <p className="text-sm text-muted-foreground">123 Auto Street, Car City, 12345</p>
-                </div>
-            </div>
-            <div className="text-right">
-                <h2 className="text-3xl font-bold text-muted-foreground tracking-tighter">INVOICE</h2>
-                <p className="text-xs text-muted-foreground">#INV-{(isArchived && archivedInvoice ? archivedInvoice.id : appointment.id).substring(0, 8).toUpperCase()}</p>
-            </div>
-        </header>
+        
 
         <div className="grid grid-cols-2 gap-8 mb-8">
             <div>
