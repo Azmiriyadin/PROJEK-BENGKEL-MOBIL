@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, query } from 'firebase/firestore';
+import { collection, onSnapshot, query, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,6 @@ import {
 import type { Customer } from '@/lib/types';
 import { NewCustomerForm } from '@/components/dashboard/new-customer-form';
 import { EditCustomerForm } from '@/components/dashboard/edit-customer-form';
-import { deleteDoc, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { NewVehicleForm } from '@/components/dashboard/new-vehicle-form';
 
@@ -95,10 +94,11 @@ export default function CustomersPage() {
             setSelectedCustomer(null);
         } catch (error) {
             console.error("Error deleting customer: ", error);
+            const firebaseError = error as { message?: string };
             toast({
                 variant: "destructive",
                 title: "Uh oh! Something went wrong.",
-                description: "There was a problem deleting the customer.",
+                description: firebaseError.message || "There was a problem deleting the customer.",
             });
         }
     };
@@ -307,3 +307,5 @@ function VehiclesTable() {
         </Card>
     )
 }
+
+    

@@ -15,7 +15,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { Customer } from "@/lib/types";
-import { updateCustomer } from "@/app/actions/customer-actions";
+import { doc, updateDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -43,7 +44,8 @@ export function EditCustomerForm({ customer, onFormSubmit }: EditCustomerFormPro
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      await updateCustomer(customer.id, values);
+      const customerRef = doc(db, "customers", customer.id);
+      await updateDoc(customerRef, values);
       toast({
         title: "Success!",
         description: "Customer has been updated.",
@@ -51,10 +53,11 @@ export function EditCustomerForm({ customer, onFormSubmit }: EditCustomerFormPro
       onFormSubmit();
     } catch (error) {
       console.error("Error updating customer: ", error);
+      const firebaseError = error as { message?: string };
       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: "There was a problem with your request. Check the console for more details.",
+        description: firebaseError.message || "There was a problem with your request.",
       });
     }
   }
@@ -119,3 +122,5 @@ export function EditCustomerForm({ customer, onFormSubmit }: EditCustomerFormPro
     </Form>
   );
 }
+
+    
