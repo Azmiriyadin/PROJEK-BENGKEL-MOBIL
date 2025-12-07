@@ -19,7 +19,6 @@ import type { Customer, Vehicle } from '@/lib/types';
 import { CustomerActions } from '@/components/dashboard/customer-actions';
 import { AddCustomerDialog } from '@/components/dashboard/add-customer-dialog';
 import { AddVehicleDialog } from '@/components/dashboard/add-vehicle-dialog';
-import { AddDummyVehicleButton } from '@/components/dashboard/add-dummy-vehicle-button';
 
 async function getCustomers(supabase: ReturnType<typeof createServerClient>) {
   const { data, error } = await supabase.from('customers').select('*').order('created_at', { ascending: false });
@@ -71,7 +70,6 @@ export default async function CustomersPage() {
         <>
             <PageHeader title="Customers & Vehicles" description="Manage customer profiles and their vehicles.">
                 <div className='flex gap-2'>
-                    <AddDummyVehicleButton />
                     <AddVehicleDialog customers={customers} />
                     <AddCustomerDialog />
                 </div>
@@ -135,7 +133,7 @@ export default async function CustomersPage() {
                             {vehicles.length === 0 && (
                                 <TableRow>
                                     <TableCell colSpan={5} className="h-24 text-center">
-                                        No vehicles found. Click "Add 10 Dummy Vehicles" to start.
+                                        No vehicles found. Click "Add Vehicle" to start.
                                     </TableCell>
                                 </TableRow>
                             )}

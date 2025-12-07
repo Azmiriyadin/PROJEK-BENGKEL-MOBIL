@@ -17,7 +17,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { ServiceType } from '@/lib/types';
-import { AddDummyServiceDataButton } from '@/components/dashboard/add-dummy-service-data-button';
 
 async function getServiceTypes(supabase: ReturnType<typeof createServerClient>) {
   const { data, error } = await supabase.from('service_types').select('*').order('name');
@@ -65,7 +64,6 @@ export default async function ServicesPage() {
         <>
             <PageHeader title="Service Types" description="Manage the predefined services your workshop offers.">
                 <div className='flex gap-2'>
-                    <AddDummyServiceDataButton />
                     {/* Add New Service Dialog can go here */}
                 </div>
             </PageHeader>
@@ -90,7 +88,7 @@ export default async function ServicesPage() {
                             {services.length === 0 && (
                                 <TableRow>
                                     <TableCell colSpan={4} className="h-24 text-center">
-                                        No services found. Click "Add Dummy Data" to start.
+                                        No services found.
                                     </TableCell>
                                 </TableRow>
                             )}
