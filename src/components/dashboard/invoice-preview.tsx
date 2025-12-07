@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Wrench, Printer, ImageDown } from 'lucide-react';
+import { Wrench, ImageDown } from 'lucide-react';
 import type { ServiceAppointmentWithDetails } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
@@ -11,11 +11,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 export function InvoicePreview({ appointment }: { appointment: ServiceAppointmentWithDetails }) {
   const invoiceRef = useRef<HTMLDivElement>(null);
-
-  const handlePrint = () => {
-    // The new CSS rules in globals.css will handle showing the correct content.
-    window.print();
-  };
 
   const handleDownloadImage = () => {
     if (invoiceRef.current) {
@@ -42,10 +37,6 @@ export function InvoicePreview({ appointment }: { appointment: ServiceAppointmen
   return (
     <>
       <div className="no-print mb-4 flex justify-end gap-2">
-          <Button variant="outline" onClick={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" />
-              Print / Save PDF
-          </Button>
           <Button onClick={handleDownloadImage}>
               <ImageDown className="mr-2 h-4 w-4" />
               Download as Image
@@ -60,7 +51,7 @@ export function InvoicePreview({ appointment }: { appointment: ServiceAppointmen
       
       {/* This is the hidden, printable version */}
       <div className="print-area hidden">
-        <div className="print-content" ref={invoiceRef}>
+        <div className="print-content">
           <InvoiceContent />
         </div>
       </div>
