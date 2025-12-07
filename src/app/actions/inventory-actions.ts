@@ -103,7 +103,7 @@ export async function addDummyInventory() {
       { name: 'Kampas Rem Belakang - Keramik (Tipe A)', sku: 'BRAKE-PAD-R-CER-A', quantity: 40, price: 40.00, supplier: 'StopQuick Brakes', low_stock_threshold: 15 },
       { name: 'Kampas Rem Depan - Organik (Tipe B)', sku: 'BRAKE-PAD-F-ORG-B', quantity: 50, price: 35.00, supplier: 'StopQuick Brakes', low_stock_threshold: 20 },
       { name: 'Cakram Rem Depan Ventilasi (Tipe A)', sku: 'BRAKE-DISC-F-VENT-A', quantity: 20, price: 80.00, supplier: 'StopQuick Brakes', low_stock_threshold: 10 },
-      { name: 'Cakram Rem Belakang Solid (Tipe A)', sku 'BRAKE-DISC-R-SOL-A', quantity: 20, price: 65.00, supplier: 'StopQuick Brakes', low_stock_threshold: 10 },
+      { name: 'Cakram Rem Belakang Solid (Tipe A)', sku: 'BRAKE-DISC-R-SOL-A', quantity: 20, price: 65.00, supplier: 'StopQuick Brakes', low_stock_threshold: 10 },
       { name: 'Sepatu Rem Belakang (Tipe A)', sku: 'BRAKE-SHOE-R-A01', quantity: 30, price: 35.00, supplier: 'StopQuick Brakes', low_stock_threshold: 15 },
       { name: 'Caliper Pin Grease (Sachet)', sku: 'GREASE-CALIPER-SACH', quantity: 100, price: 1.50, supplier: 'LubriCorp', low_stock_threshold: 50 },
       { name: 'Brake Cleaner (Can)', sku: 'CLEANER-BRAKE-CAN', quantity: 50, price: 7.00, supplier: 'AutoParts Global', low_stock_threshold: 20 },
