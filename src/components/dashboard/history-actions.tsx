@@ -47,7 +47,12 @@ export function HistoryActions({ invoice }: { invoice: InvoiceWithDetails }) {
           <DialogTitle>Invoice Preview (Archive)</DialogTitle>
         </DialogHeader>
          {appointmentDetails ? (
-              <InvoicePreview appointment={appointmentDetails} onInvoiceSaved={() => setIsOpen(false)} isArchived={true} />
+              <InvoicePreview 
+                appointment={appointmentDetails} 
+                onInvoiceSaved={() => setIsOpen(false)} 
+                isArchived={true} 
+                archivedInvoice={invoice}
+              />
          ) : (
              <div className="text-center text-red-500 py-10">
                  Could not load invoice details. The associated appointment data is missing.

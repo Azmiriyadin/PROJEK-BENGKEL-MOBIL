@@ -37,7 +37,23 @@ async function getInvoiceHistory(supabase: ReturnType<typeof createServerClient>
         console.error("Error fetching invoice history:", error);
         return [];
     }
-    return data as InvoiceWithDetails[];
+    
+    // Attach invoice items to each invoice
+    const invoicesWithItems = await Promise.all(
+        data.map(async (invoice) => {
+            const { data: items } = await supabase
+                .from('invoice_items')
+                .select('*')
+                .eq('invoice_id', invoice.id);
+            return {
+                ...invoice,
+                invoice_items: items || [],
+            };
+        })
+    );
+
+
+    return invoicesWithItems as InvoiceWithDetails[];
 }
 
 

@@ -4,6 +4,7 @@
 
 
 
+
 // id, createdAt and updatedAt are managed by the database.
 
 export type Customer = {
@@ -67,6 +68,15 @@ export type Invoice = {
   appointments: Pick<ServiceAppointment, 'id' | 'service_type'> | null;
 };
 
+export type InvoiceLineItem = {
+  id?: string;
+  invoice_id?: string; // Foreign key to Invoice
+  description: string;
+  quantity: number;
+  price: number;
+};
+
+
 // This is a helper type for joining data, not a database table
 export type ServiceAppointmentWithDetails = ServiceAppointment & {
     customers: Pick<Customer, 'id' | 'name' | 'email' | 'address'> | null;
@@ -79,4 +89,5 @@ export type InvoiceWithDetails = Invoice & {
     appointments: (ServiceAppointment & {
         vehicles: Pick<Vehicle, 'id' | 'make' | 'model' | 'year' | 'license_plate'> | null;
     }) | null;
+    invoice_items: InvoiceLineItem[]; // Will be fetched separately
 }

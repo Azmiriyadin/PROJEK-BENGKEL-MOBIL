@@ -4,7 +4,7 @@ import { useRef, useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Settings, ImageDown, PlusCircle, Trash2, Loader2, Printer } from 'lucide-react';
-import type { ServiceAppointmentWithDetails, InventoryItem as TInventoryItem } from '@/lib/types';
+import type { ServiceAppointmentWithDetails, InventoryItem as TInventoryItem, InvoiceLineItem, InvoiceWithDetails } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
@@ -12,17 +12,12 @@ import { createSupabaseBrowserClient } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { AddInvoiceItemDialog } from './add-invoice-item-dialog';
 
-type InvoiceLineItem = {
-  id: string; // Can be inventory item id or a generated one for custom items
-  description: string;
-  quantity: number;
-  price: number;
-}
 
 type InvoicePreviewProps = {
   appointment: ServiceAppointmentWithDetails;
   onInvoiceSaved: () => void;
   isArchived?: boolean;
+  archivedInvoice?: InvoiceWithDetails;
 };
 
 const formatRupiah = (amount: number) => {
@@ -33,7 +28,7 @@ const formatRupiah = (amount: number) => {
     }).format(amount);
   };
 
-export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false }: InvoicePreviewProps) {
+export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false, archivedInvoice }: InvoicePreviewProps) {
   const invoiceRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const supabase = createSupabaseBrowserClient();
@@ -42,8 +37,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
   const [inventory, setInventory] = useState<TInventoryItem[]>([]);
   
-  // A unique ID for the printable content area
-  const invoiceContentId = `invoice-content-scroll-${appointment.id}`;
+  const invoiceContentId = `invoice-content-${appointment.id}`;
 
   // Fetch inventory items on mount
   useEffect(() => {
@@ -51,8 +45,17 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
       const { data } = await supabase.from('inventory').select('*');
       setInventory(data || []);
     };
-    fetchInventory();
-  }, [supabase]);
+    if (!isArchived) {
+      fetchInventory();
+    }
+  }, [supabase, isArchived]);
+
+  // If this is an archived invoice, load its line items
+  useEffect(() => {
+    if (isArchived && archivedInvoice) {
+      setLineItems(archivedInvoice.invoice_items || []);
+    }
+  }, [isArchived, archivedInvoice]);
 
 
   const { subtotal, tax, total } = useMemo(() => {
@@ -66,7 +69,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const handleAddLineItem = (item: Omit<InvoiceLineItem, 'id'>) => {
     const newItem: InvoiceLineItem = {
       ...item,
-      id: `${item.description}-${Date.now()}` // simple unique id
+      id: `${item.description}-${Date.now()}` // simple unique id for client-side key
     };
     setLineItems(prev => [...prev, newItem]);
   }
@@ -101,11 +104,27 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         .select()
         .single();
 
-        if (invoiceError) {
-            throw new Error(`Could not save the invoice: ${invoiceError.message}`);
+        if (invoiceError || !invoice) {
+            throw new Error(`Could not save the invoice: ${invoiceError?.message}`);
         }
 
-        // 2. Update appointment status
+        // 2. Save line items to database
+        const itemsToInsert = lineItems.map(item => ({
+            invoice_id: invoice.id,
+            description: item.description,
+            quantity: item.quantity,
+            price: item.price
+        }));
+
+        const { error: itemsError } = await supabase.from('invoice_items').insert(itemsToInsert);
+
+        if (itemsError) {
+            // Attempt to roll back the invoice creation
+            await supabase.from('invoices').delete().eq('id', invoice.id);
+            throw new Error(`Could not save invoice items: ${itemsError.message}`);
+        }
+
+        // 3. Update appointment status
         const { error: appointmentError } = await supabase
         .from('appointments')
         .update({ status: 'Invoiced' })
@@ -115,13 +134,10 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             throw new Error(`Could not update appointment status: ${appointmentError.message}`);
         }
 
-        // 3. Generate and download image
+        // 4. Generate and download image
         const elementToCapture = document.getElementById(invoiceContentId);
         if (elementToCapture) {
-             const canvas = await html2canvas(elementToCapture, { 
-                scale: 2,
-                windowHeight: elementToCapture.scrollHeight 
-            });
+             const canvas = await html2canvas(elementToCapture, { scale: 2 });
             const link = document.createElement('a');
             link.download = `invoice-${appointment.id.substring(0,6)}.png`;
             link.href = canvas.toDataURL('image/png');
@@ -153,7 +169,6 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
     if (printContent) {
         const printWindow = window.open('', '', 'height=800,width=800');
         printWindow?.document.write('<html><head><title>Print Invoice</title>');
-        // We need to inject the Tailwind styles for printing
         const styles = Array.from(document.styleSheets)
             .map(s => Array.from(s.cssRules).map(r => r.cssText).join('\n'))
             .join('\n');
@@ -164,14 +179,14 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         printWindow?.focus();
         setTimeout(() => {
             printWindow?.print();
-        }, 500); // Wait for content to render
+        }, 500);
     }
   }
 
 
   return (
-    <>
-      <div className="no-print mb-4 flex justify-end gap-2">
+    <div className="max-h-[80vh] flex flex-col">
+      <div className="no-print p-4 border-b flex justify-end gap-2">
           {!isArchived && (
             <Button onClick={handleDownloadAndSave} disabled={lineItems.length === 0 || isSaving}>
                 {isSaving ? (
@@ -190,12 +205,14 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
           )}
       </div>
 
-      <div ref={invoiceRef} className="bg-card" id={invoiceContentId}>
-         <div className="print-content p-6">
-            <InvoiceContent />
-         </div>
+      <div className="overflow-y-auto">
+        <div ref={invoiceRef} className="bg-card" id={invoiceContentId}>
+            <div className="p-8">
+                <InvoiceContent />
+            </div>
+        </div>
       </div>
-    </>
+    </div>
   );
 
   function InvoiceContent() {
@@ -213,7 +230,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             </div>
             <div className="text-right">
                 <h2 className="text-3xl font-bold text-muted-foreground tracking-tighter">INVOICE</h2>
-                <p className="text-xs text-muted-foreground">#INV-{appointment.id.substring(0, 8).toUpperCase()}</p>
+                <p className="text-xs text-muted-foreground">#INV-{(isArchived ? archivedInvoice?.id : appointment.id).substring(0, 8).toUpperCase()}</p>
             </div>
         </header>
 
@@ -227,7 +244,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             <div className="text-right space-y-1">
                  <div>
                     <h3 className="text-sm font-semibold text-muted-foreground">Invoice Date</h3>
-                    <p className="font-medium">{format(new Date(), 'PPP')}</p>
+                    <p className="font-medium">{format(new Date(isArchived ? archivedInvoice!.issued_at : new Date()), 'PPP')}</p>
                 </div>
                  <div>
                     <h3 className="text-sm font-semibold text-muted-foreground">Service Date</h3>
@@ -273,15 +290,15 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                         </td>
                     </tr>
                     )}
-                    {lineItems.map((item) => (
-                    <tr key={item.id} className="border-b">
+                    {lineItems.map((item, index) => (
+                    <tr key={item.id || index} className="border-b">
                         <td className="p-3">{item.description}</td>
                         <td className="p-3 text-center">{item.quantity}</td>
                         <td className="p-3 text-right">{formatRupiah(item.price)}</td>
                         <td className="p-3 text-right font-medium">{formatRupiah(item.price * item.quantity)}</td>
                         {!isArchived && (
                         <td className='p-3 text-right no-print'>
-                            <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id)} disabled={isSaving}>
+                            <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id!)} disabled={isSaving}>
                             <Trash2 className='h-4 w-4 text-destructive' />
                             </Button>
                         </td>
@@ -304,7 +321,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                 </div>
                 <Separator className="my-2" />
                 <div className="flex justify-between items-center text-lg font-bold text-primary">
-                    <span>Total Amount Due</span>
+                    <span>Total Amount</span>
                     <span>{formatRupiah(total)}</span>
                 </div>
             </div>
