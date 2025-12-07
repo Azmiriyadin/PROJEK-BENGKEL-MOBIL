@@ -1,8 +1,7 @@
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
+import { redirect } from 'next/navigation'
 import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
-import { PlusCircle } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -21,9 +20,10 @@ import type { Customer, Vehicle } from '@/lib/types';
 import { CustomerActions } from '@/components/dashboard/customer-actions';
 import { AddCustomerDialog } from '@/components/dashboard/add-customer-dialog';
 import { AddVehicleDialog } from '@/components/dashboard/add-vehicle-dialog';
+import { AddDummyDataButton } from '@/components/dashboard/add-dummy-data-button';
 
 async function getCustomers(supabase: ReturnType<typeof createServerClient>) {
-  const { data, error } = await supabase.from('customers').select('*').order('name');
+  const { data, error } = await supabase.from('customers').select('*').order('created_at', { ascending: false });
   if (error) {
     console.error("Error fetching customers:", error);
     return [];
@@ -59,7 +59,12 @@ export default async function CustomersPage() {
             },
           },
         }
-      )
+    )
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+        redirect('/login');
+    }
 
     const customers = await getCustomers(supabase);
     const vehicles = await getVehicles(supabase);
@@ -72,6 +77,7 @@ export default async function CustomersPage() {
         <>
             <PageHeader title="Customers & Vehicles" description="Manage customer profiles and their vehicles.">
                 <div className='flex gap-2'>
+                    <AddDummyDataButton />
                     <AddVehicleDialog customers={customers} />
                     <AddCustomerDialog />
                 </div>
@@ -95,7 +101,7 @@ export default async function CustomersPage() {
                             {customers.length === 0 && (
                                 <TableRow>
                                     <TableCell colSpan={5} className="h-24 text-center">
-                                        No customers found.
+                                        No customers found. Click "Add 4 Dummy Data" to start.
                                     </TableCell>
                                 </TableRow>
                             )}

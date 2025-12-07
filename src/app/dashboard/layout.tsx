@@ -13,8 +13,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseKey) {
-    console.error("Supabase credentials are not set on the server.");
-    return redirect('/login?error=supabase_not_configured');
+    return redirect('/login?error=supabase_not_configured_layout');
   }
 
   const supabase = createServerClient(
@@ -32,7 +31,6 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) {
-    // This is a double check. Middleware should handle this, but it's good practice.
     redirect('/login');
   }
 
