@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import type { ServiceAppointmentWithDetails } from '@/lib/types';
 import { AddBookingDialog } from '@/components/dashboard/add-booking-dialog';
+import { BookingActions } from '@/components/dashboard/booking-actions';
 
 
 async function getBookingData(supabase: ReturnType<typeof createServerClient>) {
@@ -64,6 +65,20 @@ export default async function BookingsPage() {
     const { data: customers } = await supabase.from('customers').select('id, name');
     const { data: vehicles } = await supabase.from('vehicles').select('id, make, model, license_plate, customer_id');
 
+    const getStatusBadge = (status: ServiceAppointmentWithDetails['status']) => {
+        switch (status) {
+            case 'Completed':
+                return 'secondary';
+            case 'Cancelled':
+                return 'destructive';
+            case 'In Progress':
+                return 'default';
+            case 'Scheduled':
+            default:
+                return 'outline';
+        }
+    }
+
     return (
         <>
             <PageHeader title="Service Bookings" description="Manage all your service appointments.">
@@ -82,12 +97,13 @@ export default async function BookingsPage() {
                                 <TableHead>Service</TableHead>
                                 <TableHead>Date & Time</TableHead>
                                 <TableHead>Status</TableHead>
+                                <TableHead><span className="sr-only">Actions</span></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                              {appointments.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-24 text-center">
+                                    <TableCell colSpan={6} className="h-24 text-center">
                                         No appointments found.
                                     </TableCell>
                                 </TableRow>
@@ -99,9 +115,12 @@ export default async function BookingsPage() {
                                     <TableCell>{appointment.service_type}</TableCell>
                                     <TableCell>{format(new Date(appointment.scheduled_at), "PPP p")}</TableCell>
                                     <TableCell>
-                                        <Badge variant={appointment.status === 'Completed' ? 'secondary' : appointment.status === 'Cancelled' ? 'destructive' : 'default'}>
+                                        <Badge variant={getStatusBadge(appointment.status)}>
                                             {appointment.status}
                                         </Badge>
+                                    </TableCell>
+                                     <TableCell>
+                                       <BookingActions appointment={appointment} />
                                     </TableCell>
                                 </TableRow>
                             ))}
