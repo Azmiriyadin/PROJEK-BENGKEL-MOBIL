@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { LandingPageForm } from './landing-page-form';
 import type { LandingPageContent } from '@/lib/types';
+import { SetupDatabaseCard } from './setup-database-card';
 
 
 export default async function SuperAdminPage() {
@@ -18,13 +19,27 @@ export default async function SuperAdminPage() {
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
     let content: LandingPageContent | null = null;
+    let dbError = false;
 
     if (supabaseUrl && supabaseKey) {
-        const supabase = createServerClient(supabaseUrl, supabaseKey, {
-            cookies: { get: (name: string) => cookieStore.get(name)?.value },
-        });
-        const { data } = await supabase.from('landing_page_content').select('*').single();
-        content = data;
+        try {
+            const supabase = createServerClient(supabaseUrl, supabaseKey, {
+                cookies: { get: (name: string) => cookieStore.get(name)?.value },
+            });
+            const { data, error } = await supabase.from('landing_page_content').select('*').single();
+            if (error) {
+                // This is the specific error code for a missing table.
+                if (error.code === '42P01') {
+                    dbError = true;
+                } else {
+                    console.error("Supabase fetch error:", error.message);
+                }
+            }
+            content = data;
+        } catch (e) {
+            console.error("Agnostic DB error:", e);
+            dbError = true;
+        }
     }
 
 
@@ -40,7 +55,11 @@ export default async function SuperAdminPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <LandingPageForm content={content} />
+                    {dbError ? (
+                        <SetupDatabaseCard />
+                    ) : (
+                        <LandingPageForm content={content} />
+                    )}
                 </CardContent>
             </Card>
         </>
