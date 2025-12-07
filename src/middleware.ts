@@ -26,6 +26,7 @@ export async function middleware(request: NextRequest) {
           return request.cookies.get(name)?.value
         },
         set(name: string, value: string, options: CookieOptions) {
+          // If the cookie is set, update the request's cookies.
           request.cookies.set({
             name,
             value,
@@ -36,6 +37,7 @@ export async function middleware(request: NextRequest) {
               headers: request.headers,
             },
           })
+          // And update the response's cookies.
           response.cookies.set({
             name,
             value,
@@ -43,6 +45,7 @@ export async function middleware(request: NextRequest) {
           })
         },
         remove(name: string, options: CookieOptions) {
+          // If the cookie is removed, update the request's cookies.
           request.cookies.set({
             name,
             value: '',
@@ -53,6 +56,7 @@ export async function middleware(request: NextRequest) {
               headers: request.headers,
             },
           })
+          // And update the response's cookies.
           response.cookies.set({
             name,
             value: '',
@@ -64,18 +68,18 @@ export async function middleware(request: NextRequest) {
   )
 
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
+    data: { user },
+  } = await supabase.auth.getUser()
 
   const { pathname } = request.nextUrl
 
   // Redirect to login if not authenticated and trying to access dashboard
-  if (!session && pathname.startsWith('/dashboard')) {
+  if (!user && pathname.startsWith('/dashboard')) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
   // Redirect to dashboard if authenticated and trying to access login or root page
-  if (session && (pathname === '/login' || pathname === '/')) {
+  if (user && (pathname === '/login' || pathname === '/')) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }
 
@@ -89,7 +93,9 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - api/ (API routes)
+     * - _public/ (public assets)
      */
-    '/((?!_next/static|_next/image|favicon.ico).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|_public).*)',
   ],
 }
