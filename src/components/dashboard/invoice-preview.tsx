@@ -35,9 +35,6 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>(
-    // CORRECT INITIALIZATION:
-    // Directly initialize with archived items if they exist.
-    // This prevents the component from rendering with an empty list initially.
     isArchived && archivedInvoice ? archivedInvoice.invoice_items || [] : []
   );
   const [inventory, setInventory] = useState<TInventoryItem[]>([]);
