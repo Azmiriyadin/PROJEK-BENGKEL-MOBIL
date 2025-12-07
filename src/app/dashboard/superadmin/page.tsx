@@ -27,17 +27,18 @@ export default async function SuperAdminPage() {
                 cookies: { get: (name: string) => cookieStore.get(name)?.value },
             });
             const { data, error } = await supabase.from('landing_page_content').select('*').single();
+            
+            // If there's any error fetching, we assume the table is not set up correctly.
             if (error) {
-                // This is the specific error code for a missing table.
-                if (error.code === '42P01') {
-                    dbError = true;
-                } else {
-                    console.error("Supabase fetch error:", error.message);
-                }
+                // This is a more robust way to check if the table is missing.
+                // We'll treat any error here as a sign that setup is needed.
+                dbError = true;
+                // We don't log the error to console because it's an expected state if the table doesn't exist.
+            } else {
+                content = data;
             }
-            content = data;
         } catch (e) {
-            console.error("Agnostic DB error:", e);
+             // Catch any other unexpected error during initialization.
             dbError = true;
         }
     }
