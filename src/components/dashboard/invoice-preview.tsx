@@ -3,7 +3,7 @@
 import { useRef, useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Settings, ImageDown, PlusCircle, Trash2 } from 'lucide-react';
+import { Settings, ImageDown, PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import type { ServiceAppointmentWithDetails, InventoryItem as TInventoryItem } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
@@ -38,8 +38,12 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const { toast } = useToast();
   const supabase = createSupabaseBrowserClient();
   const router = useRouter();
+  const [isSaving, setIsSaving] = useState(false);
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
   const [inventory, setInventory] = useState<TInventoryItem[]>([]);
+  
+  // A unique ID for the printable content area
+  const invoiceContentId = `invoice-content-scroll-${appointment.id}`;
 
   // Fetch inventory items on mount
   useEffect(() => {
@@ -81,58 +85,68 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
       });
       return;
     }
-
-    // 1. Save invoice to database
-    const { data: invoice, error: invoiceError } = await supabase
-      .from('invoices')
-      .insert({
-        appointment_id: appointment.id,
-        customer_id: appointment.customer_id,
-        amount: total,
-        issued_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (invoiceError) {
-      toast({
-        variant: 'destructive',
-        title: 'Database Error',
-        description: `Could not save the invoice: ${invoiceError.message}`,
-      });
-      return;
-    }
-
-    // 2. Update appointment status
-    const { error: appointmentError } = await supabase
-      .from('appointments')
-      .update({ status: 'Invoiced' })
-      .eq('id', appointment.id);
-
-    if (appointmentError) {
-      toast({
-        variant: 'destructive',
-        title: 'Database Error',
-        description: `Could not update appointment status: ${appointmentError.message}`,
-      });
-      return;
-    }
-
-    // 3. Generate and download image
-    html2canvas(invoiceRef.current, { scale: 2 }).then((canvas) => {
-      const link = document.createElement('a');
-      link.download = `invoice-${appointment.id.substring(0,6)}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    });
     
-    toast({
-      title: "Invoice Saved & Downloaded!",
-      description: "The transaction has been moved to History.",
-    });
+    setIsSaving(true);
 
-    onInvoiceSaved(); // Close the dialog
-    router.refresh(); // Refresh data on invoices & history page
+    try {
+        // 1. Save invoice to database
+        const { data: invoice, error: invoiceError } = await supabase
+        .from('invoices')
+        .insert({
+            appointment_id: appointment.id,
+            customer_id: appointment.customer_id,
+            amount: total,
+            issued_at: new Date().toISOString(),
+        })
+        .select()
+        .single();
+
+        if (invoiceError) {
+            throw new Error(`Could not save the invoice: ${invoiceError.message}`);
+        }
+
+        // 2. Update appointment status
+        const { error: appointmentError } = await supabase
+        .from('appointments')
+        .update({ status: 'Invoiced' })
+        .eq('id', appointment.id);
+
+        if (appointmentError) {
+            throw new Error(`Could not update appointment status: ${appointmentError.message}`);
+        }
+
+        // 3. Generate and download image
+        const elementToCapture = document.getElementById(invoiceContentId);
+        if (elementToCapture) {
+             const canvas = await html2canvas(elementToCapture, { 
+                scale: 2,
+                // Ensure it captures the full scroll height, not just the visible part
+                windowHeight: elementToCapture.scrollHeight 
+            });
+            const link = document.createElement('a');
+            link.download = `invoice-${appointment.id.substring(0,6)}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        } else {
+            throw new Error('Could not find the invoice content to capture.');
+        }
+        
+        toast({
+        title: "Invoice Saved & Downloaded!",
+        description: "The transaction has been moved to History.",
+        });
+
+        onInvoiceSaved(); // Close the dialog
+        router.refresh(); // Refresh data on invoices & history page
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'An error occurred',
+            description: error.message || 'Failed to save and download the invoice.',
+        });
+    } finally {
+        setIsSaving(false);
+    }
   };
 
 
@@ -140,9 +154,13 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
     <>
       <div className="no-print mb-4 flex justify-end gap-2">
           {!isArchived && (
-            <Button onClick={handleDownloadAndSave} disabled={lineItems.length === 0}>
-                <ImageDown className="mr-2 h-4 w-4" />
-                Save & Download Image
+            <Button onClick={handleDownloadAndSave} disabled={lineItems.length === 0 || isSaving}>
+                {isSaving ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <ImageDown className="mr-2 h-4 w-4" />
+                )}
+                {isSaving ? 'Saving...' : 'Save & Download Image'}
             </Button>
           )}
           {isArchived && (
@@ -152,7 +170,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
           )}
       </div>
 
-      <div ref={invoiceRef} className="bg-card print-area" id="invoice-content-scroll">
+      <div ref={invoiceRef} className="bg-card print-area" id={invoiceContentId}>
          <div className="print-content">
             <InvoiceContent />
          </div>
@@ -202,7 +220,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         {!isArchived && (
           <div className="no-print my-6">
             <AddInvoiceItemDialog onAddItem={handleAddLineItem} inventory={inventory}>
-              <Button variant="outline">
+              <Button variant="outline" disabled={isSaving}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Service / Item
               </Button>
@@ -236,7 +254,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                     <td className="p-3 text-right">{formatRupiah(item.price * item.quantity)}</td>
                     {!isArchived && (
                       <td className='p-3 text-right no-print'>
-                        <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id)}>
+                        <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id)} disabled={isSaving}>
                           <Trash2 className='h-4 w-4 text-destructive' />
                         </Button>
                       </td>
@@ -272,3 +290,5 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
     )
   }
 }
+
+    

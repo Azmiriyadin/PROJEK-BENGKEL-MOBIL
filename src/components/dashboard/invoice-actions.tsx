@@ -28,6 +28,15 @@ export function InvoiceActions({ appointment }: { appointment: ServiceAppointmen
     );
   }
 
+  // If the service has already been invoiced, don't show the button.
+  if (appointment.status === 'Invoiced') {
+    return (
+       <Button variant="outline" size="sm" disabled>
+          Invoiced
+       </Button>
+    )
+  }
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -47,3 +56,5 @@ export function InvoiceActions({ appointment }: { appointment: ServiceAppointmen
     </Dialog>
   );
 }
+
+    
