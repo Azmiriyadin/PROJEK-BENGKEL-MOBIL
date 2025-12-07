@@ -13,22 +13,8 @@ export function InvoicePreview({ appointment }: { appointment: ServiceAppointmen
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
-    const printWindow = window.open('', '', 'height=800,width=800');
-    if (printWindow && invoiceRef.current) {
-        printWindow.document.write('<html><head><title>Print Invoice</title>');
-        // You might need to link to your stylesheet for consistent styling
-        printWindow.document.write('<link rel="stylesheet" href="/globals.css" type="text/css" />'); // Adjust path if needed
-        printWindow.document.write('<style>@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .no-print-in-new-tab { display: none; } }</style>');
-        printWindow.document.write('</head><body>');
-        printWindow.document.write(invoiceRef.current.innerHTML);
-        printWindow.document.write('</body></html>');
-        printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => {
-             printWindow.print();
-             printWindow.close();
-        }, 250);
-    }
+    // The new CSS rules in globals.css will handle showing the correct content.
+    window.print();
   };
 
   const handleDownloadImage = () => {
@@ -54,100 +40,115 @@ export function InvoicePreview({ appointment }: { appointment: ServiceAppointmen
   const total = subtotal + tax;
 
   return (
-    <div>
-        <div className="no-print mb-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={handlePrint}>
-                <Printer className="mr-2" />
-                Print / Save PDF
-            </Button>
-            <Button onClick={handleDownloadImage}>
-                <ImageDown className="mr-2" />
-                Download as Image
-            </Button>
+    <>
+      <div className="no-print mb-4 flex justify-end gap-2">
+          <Button variant="outline" onClick={handlePrint}>
+              <Printer className="mr-2 h-4 w-4" />
+              Print / Save PDF
+          </Button>
+          <Button onClick={handleDownloadImage}>
+              <ImageDown className="mr-2 h-4 w-4" />
+              Download as Image
+          </Button>
+      </div>
+
+      <ScrollArea className="h-[60vh] rounded-md border no-print">
+          <div ref={invoiceRef} className="bg-card p-8" id="invoice-content-scroll">
+            <InvoiceContent />
+          </div>
+      </ScrollArea>
+      
+      {/* This is the hidden, printable version */}
+      <div className="print-area hidden">
+        <div className="print-content" ref={invoiceRef}>
+          <InvoiceContent />
+        </div>
+      </div>
+    </>
+  );
+
+  function InvoiceContent() {
+    return (
+      <>
+        <header className="flex items-center justify-between mb-8">
+            <div className="flex items-center gap-3">
+                <div className="bg-primary text-primary-foreground p-3 rounded-lg">
+                    <Wrench className="h-8 w-8" />
+                </div>
+                <div>
+                    <h1 className="text-3xl font-bold font-headline text-primary">AutoAssist Pro</h1>
+                    <p className="text-muted-foreground">123 Auto Street, Car City, 12345</p>
+                </div>
+            </div>
+            <div className="text-right">
+                <h2 className="text-4xl font-bold text-muted-foreground tracking-tighter">INVOICE</h2>
+                <p className="text-sm">#INV-{appointment.id.substring(0, 8)}</p>
+            </div>
+        </header>
+
+        <div className="grid grid-cols-2 gap-8 mb-8">
+            <div>
+                <h3 className="font-semibold mb-2">Billed To:</h3>
+                <p className="font-medium text-lg">{appointment.customers?.name}</p>
+                <p className="text-muted-foreground">{appointment.customers?.address}</p>
+                <p className="text-muted-foreground">{appointment.customers?.email}</p>
+            </div>
+            <div className="text-right">
+                <h3 className="font-semibold mb-1">Invoice Date: <span className="font-normal">{format(new Date(), 'PPP')}</span></h3>
+                <h3 className="font-semibold">Service Date: <span className="font-normal">{format(new Date(appointment.scheduled_at), 'PPP')}</span></h3>
+            </div>
         </div>
 
-        <ScrollArea className="h-[60vh] rounded-md border">
-            <div ref={invoiceRef} className="bg-card p-8" id="invoice-content">
-                <header className="flex items-center justify-between mb-8">
-                    <div className="flex items-center gap-3">
-                        <div className="bg-primary text-primary-foreground p-3 rounded-lg">
-                            <Wrench className="h-8 w-8" />
-                        </div>
-                        <div>
-                            <h1 className="text-3xl font-bold font-headline text-primary">AutoAssist Pro</h1>
-                            <p className="text-muted-foreground">123 Auto Street, Car City, 12345</p>
-                        </div>
-                    </div>
-                    <div className="text-right">
-                        <h2 className="text-4xl font-bold text-muted-foreground tracking-tighter">INVOICE</h2>
-                        <p className="text-sm">#INV-{appointment.id.substring(0, 8)}</p>
-                    </div>
-                </header>
+        <div className="mb-8">
+            <h3 className="font-semibold mb-2">Vehicle Information:</h3>
+            <p className="text-muted-foreground">
+                {appointment.vehicles?.year} {appointment.vehicles?.make} {appointment.vehicles?.model} - {appointment.vehicles?.license_plate}
+            </p>
+        </div>
 
-                <div className="grid grid-cols-2 gap-8 mb-8">
-                    <div>
-                        <h3 className="font-semibold mb-2">Billed To:</h3>
-                        <p className="font-medium text-lg">{appointment.customers?.name}</p>
-                        <p className="text-muted-foreground">{appointment.customers?.address}</p>
-                        <p className="text-muted-foreground">{appointment.customers?.email}</p>
-                    </div>
-                    <div className="text-right">
-                        <h3 className="font-semibold mb-1">Invoice Date: <span className="font-normal">{format(new Date(), 'PPP')}</span></h3>
-                        <h3 className="font-semibold">Service Date: <span className="font-normal">{format(new Date(appointment.scheduled_at), 'PPP')}</span></h3>
-                    </div>
+
+        <table className="w-full text-sm mb-8">
+            <thead className="bg-muted/50">
+                <tr>
+                    <th className="p-3 text-left font-semibold">Service / Item Description</th>
+                    <th className="p-3 text-center font-semibold">Qty</th>
+                    <th className="p-3 text-right font-semibold">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {invoiceItems.map((item, index) => (
+                <tr key={index} className="border-b">
+                    <td className="p-3">{item.description}</td>
+                    <td className="p-3 text-center">{item.quantity}</td>
+                    <td className="p-3 text-right">${item.price.toFixed(2)}</td>
+                </tr>
+                ))}
+            </tbody>
+        </table>
+        
+        <div className="flex justify-end mb-8">
+            <div className="w-full max-w-xs space-y-2">
+                <div className="flex justify-between">
+                    <span className="text-muted-foreground">Subtotal:</span>
+                    <span className="font-medium">${subtotal.toFixed(2)}</span>
                 </div>
-
-                <div className="mb-8">
-                    <h3 className="font-semibold mb-2">Vehicle Information:</h3>
-                    <p className="text-muted-foreground">
-                        {appointment.vehicles?.year} {appointment.vehicles?.make} {appointment.vehicles?.model} - {appointment.vehicles?.license_plate}
-                    </p>
+                <div className="flex justify-between">
+                    <span className="text-muted-foreground">Tax ({ (taxRate * 100).toFixed(0) }%):</span>
+                    <span className="font-medium">${tax.toFixed(2)}</span>
                 </div>
-
-
-                <table className="w-full text-sm mb-8">
-                    <thead className="bg-muted/50">
-                        <tr>
-                            <th className="p-3 text-left font-semibold">Service / Item Description</th>
-                            <th className="p-3 text-center font-semibold">Qty</th>
-                            <th className="p-3 text-right font-semibold">Amount</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {invoiceItems.map((item, index) => (
-                        <tr key={index} className="border-b">
-                            <td className="p-3">{item.description}</td>
-                            <td className="p-3 text-center">{item.quantity}</td>
-                            <td className="p-3 text-right">${item.price.toFixed(2)}</td>
-                        </tr>
-                        ))}
-                    </tbody>
-                </table>
-                
-                <div className="flex justify-end mb-8">
-                    <div className="w-full max-w-xs space-y-2">
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">Subtotal:</span>
-                            <span className="font-medium">${subtotal.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">Tax ({ (taxRate * 100).toFixed(0) }%):</span>
-                            <span className="font-medium">${tax.toFixed(2)}</span>
-                        </div>
-                        <Separator />
-                        <div className="flex justify-between text-xl font-bold text-primary">
-                            <span>Total Amount Due:</span>
-                            <span>${total.toFixed(2)}</span>
-                        </div>
-                    </div>
+                <Separator />
+                <div className="flex justify-between text-xl font-bold text-primary">
+                    <span>Total Amount Due:</span>
+                    <span>${total.toFixed(2)}</span>
                 </div>
-
-                <footer className="text-center text-xs text-muted-foreground mt-8">
-                    <p>Thank you for your business! Please make payment within 30 days.</p>
-                    <p>AutoAssist Pro | (123) 456-7890 | contact@autoassistpro.com</p>
-                </footer>
             </div>
-        </ScrollArea>
-    </div>
-  );
+        </div>
+
+        <footer className="text-center text-xs text-muted-foreground mt-8">
+            <p>Thank you for your business! Please make payment within 30 days.</p>
+            <p>AutoAssist Pro | (123) 456-7890 | contact@autoassistpro.com</p>
+        </footer>
+      </>
+    )
+  }
 }
