@@ -20,7 +20,7 @@ export default async function LandingPage() {
 
   try {
     // Only attempt to generate image if the API key is likely present.
-    // This is a basic check; a more robust solution might involve a dedicated health check.
+    // This prevents errors in environments where the key is not set.
     if (process.env.GEMINI_API_KEY) {
       const result = await generateImage({ prompt: HERO_IMAGE_PROMPT });
       heroImageUrl = result.imageUrl;
