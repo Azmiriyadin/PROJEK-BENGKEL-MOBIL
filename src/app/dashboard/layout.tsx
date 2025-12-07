@@ -4,7 +4,6 @@ import { DashboardNav } from '@/components/dashboard/nav';
 import { Header } from '@/components/dashboard/header';
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation';
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const cookieStore = cookies()
@@ -12,27 +11,24 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (!supabaseUrl || !supabaseKey) {
-    return redirect('/login?error=supabase_not_configured_layout');
+  // Although auth is bypassed, we can still try to get the user for the header
+  let user = null;
+  if (supabaseUrl && supabaseKey) {
+      const supabase = createServerClient(
+        supabaseUrl,
+        supabaseKey,
+        {
+          cookies: {
+            get(name: string) {
+              return cookieStore.get(name)?.value
+            },
+          },
+        }
+      )
+      const { data } = await supabase.auth.getUser()
+      user = data.user
   }
 
-  const supabase = createServerClient(
-    supabaseUrl,
-    supabaseKey,
-    {
-      cookies: {
-        get(name: string) {
-          return cookieStore.get(name)?.value
-        },
-      },
-    }
-  )
-
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect('/login');
-  }
 
   return (
     <SidebarProvider>

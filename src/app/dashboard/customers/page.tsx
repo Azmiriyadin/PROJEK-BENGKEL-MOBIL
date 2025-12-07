@@ -1,6 +1,5 @@
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
-import { redirect } from 'next/navigation'
 import { PageHeader } from "@/components/page-header";
 import {
   Table,
@@ -60,11 +59,6 @@ export default async function CustomersPage() {
           },
         }
     )
-
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
-        redirect('/login');
-    }
 
     const customers = await getCustomers(supabase);
     const vehicles = await getVehicles(supabase);
