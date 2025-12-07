@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { cn, createSupabaseBrowserClient } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import type { Customer, Vehicle } from "@/lib/types";
+import type { Customer, Vehicle, ServiceType } from "@/lib/types";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
@@ -41,10 +41,11 @@ const formSchema = z.object({
 type NewBookingFormProps = {
   customers: Pick<Customer, 'id' | 'name'>[];
   vehicles: (Pick<Vehicle, 'id' | 'make' | 'model' | 'license_plate' | 'customer_id'>)[];
+  serviceTypes: ServiceType[];
   onFormSubmit: () => void;
 };
 
-export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBookingFormProps) {
+export function NewBookingForm({ customers, vehicles, serviceTypes, onFormSubmit }: NewBookingFormProps) {
   const supabase = createSupabaseBrowserClient();
   const router = useRouter();
   const { toast } = useToast();
@@ -147,9 +148,20 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
           render={({ field }) => (
             <FormItem>
               <FormLabel>Service Type</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g., Oil Change, Tire Rotation" {...field} />
-              </FormControl>
+               <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a service" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {serviceTypes.map((service) => (
+                    <SelectItem key={service.id} value={service.name}>
+                      {service.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}

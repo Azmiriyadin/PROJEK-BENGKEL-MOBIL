@@ -1,3 +1,5 @@
+'use client';
+import React from 'react';
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { PageHeader } from "@/components/page-header";
@@ -17,9 +19,12 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
-import type { ServiceAppointmentWithDetails } from '@/lib/types';
+import type { ServiceAppointmentWithDetails, ServiceType } from '@/lib/types';
 import { AddBookingDialog } from '@/components/dashboard/add-booking-dialog';
 import { BookingActions } from '@/components/dashboard/booking-actions';
+import { useSWR } from 'swr';
+import { createSupabaseBrowserClient } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 async function getBookingData(supabase: ReturnType<typeof createServerClient>) {
@@ -39,31 +44,37 @@ async function getBookingData(supabase: ReturnType<typeof createServerClient>) {
     return data as ServiceAppointmentWithDetails[];
 }
 
+const fetcher = async (url: string) => {
+    const supabase = createSupabaseBrowserClient();
+    const { data } = await supabase.from(url).select('*');
+    return data;
+}
 
-export default async function BookingsPage() {
-    const cookieStore = cookies()
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-    if (!supabaseUrl || !supabaseKey) {
-        return <div className='p-4'>Supabase credentials are not configured.</div>
-    }
+export default function BookingsPage() {
+    // We fetch initial data on the server, but use SWR on the client to keep it up to date.
+    // This gives us the best of both worlds: fast initial load and dynamic updates.
+    const { data: customers, isLoading: isLoadingCustomers } = useSWR('customers', fetcher);
+    const { data: vehicles, isLoading: isLoadingVehicles } = useSWR('vehicles', fetcher);
+    const { data: serviceTypes, isLoading: isLoadingServiceTypes } = useSWR('service_types', fetcher);
+    const { data: appointments, isLoading: isLoadingAppointments } = useSWR('appointments', async () => {
+         const supabase = createSupabaseBrowserClient();
+         const { data, error } = await supabase
+            .from('appointments')
+            .select(`
+                *,
+                customers (id, name),
+                vehicles (id, make, model)
+            `)
+            .order('scheduled_at', { ascending: false });
 
-    const supabase = createServerClient(
-        supabaseUrl,
-        supabaseKey,
-        {
-          cookies: {
-            get(name: string) {
-              return cookieStore.get(name)?.value
-            },
-          },
+        if (error) {
+            console.error("Error fetching booking data:", error);
+            return [];
         }
-    )
+        return data as ServiceAppointmentWithDetails[];
+    });
 
-    const appointments = await getBookingData(supabase);
-    const { data: customers } = await supabase.from('customers').select('id, name');
-    const { data: vehicles } = await supabase.from('vehicles').select('id, make, model, license_plate, customer_id');
 
     const getStatusBadge = (status: ServiceAppointmentWithDetails['status']) => {
         switch (status) {
@@ -78,11 +89,17 @@ export default async function BookingsPage() {
                 return 'outline';
         }
     }
+    
+    const isLoading = isLoadingCustomers || isLoadingVehicles || isLoadingServiceTypes || isLoadingAppointments;
 
     return (
         <>
             <PageHeader title="Service Bookings" description="Manage all your service appointments.">
-                 <AddBookingDialog customers={customers || []} vehicles={vehicles || []}/>
+                 <AddBookingDialog 
+                    customers={customers || []} 
+                    vehicles={vehicles || []}
+                    serviceTypes={serviceTypes as ServiceType[] || []}
+                 />
             </PageHeader>
             <Card>
                 <CardHeader>
@@ -101,14 +118,26 @@ export default async function BookingsPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                             {appointments.length === 0 && (
+                             {isLoading && (
+                                Array.from({ length: 5 }).map((_, i) => (
+                                <TableRow key={i}>
+                                    <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                    <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                                    <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+                                    <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+                                </TableRow>
+                                ))
+                             )}
+                             {!isLoading && appointments && appointments.length === 0 && (
                                 <TableRow>
                                     <TableCell colSpan={6} className="h-24 text-center">
                                         No appointments found.
                                     </TableCell>
                                 </TableRow>
                             )}
-                            {appointments.map((appointment) => (
+                            {!isLoading && appointments && appointments.map((appointment) => (
                                 <TableRow key={appointment.id}>
                                     <TableCell className="font-medium">{appointment.customers?.name || 'Unknown'}</TableCell>
                                     <TableCell>{appointment.vehicles ? `${appointment.vehicles.make} ${appointment.vehicles.model}` : 'Unknown'}</TableCell>

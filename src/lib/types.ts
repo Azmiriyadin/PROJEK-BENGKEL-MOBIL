@@ -3,6 +3,7 @@
 
 
 
+
 // id, createdAt and updatedAt are managed by the database.
 
 export type Customer = {
@@ -46,6 +47,14 @@ export type InventoryItem = {
   low_stock_threshold: number;
   created_at: string;
 };
+
+export type ServiceType = {
+  id: string;
+  name: string;
+  description?: string;
+  price: number;
+  created_at: string;
+}
 
 export type Invoice = {
   id: string;

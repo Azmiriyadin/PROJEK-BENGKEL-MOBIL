@@ -10,15 +10,16 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { NewBookingForm } from '@/components/dashboard/new-booking-form';
-import type { Customer, Vehicle } from '@/lib/types';
+import type { Customer, Vehicle, ServiceType } from '@/lib/types';
 import { useMounted } from '@/hooks/use-mounted';
 
 type AddBookingDialogProps = {
     customers: Pick<Customer, 'id' | 'name'>[];
     vehicles: (Pick<Vehicle, 'id' | 'make' | 'model' | 'license_plate' | 'customer_id'>)[];
+    serviceTypes: ServiceType[];
 }
 
-export function AddBookingDialog({ customers, vehicles }: AddBookingDialogProps) {
+export function AddBookingDialog({ customers, vehicles, serviceTypes }: AddBookingDialogProps) {
     const [isOpen, setIsOpen] = useState(false);
     const isMounted = useMounted();
 
@@ -43,7 +44,7 @@ export function AddBookingDialog({ customers, vehicles }: AddBookingDialogProps)
                 <DialogHeader>
                     <DialogTitle>Create New Booking</DialogTitle>
                 </DialogHeader>
-                <NewBookingForm customers={customers} vehicles={vehicles} onFormSubmit={() => { setIsOpen(false); }} />
+                <NewBookingForm customers={customers} vehicles={vehicles} serviceTypes={serviceTypes} onFormSubmit={() => { setIsOpen(false); }} />
             </DialogContent>
         </Dialog>
     )

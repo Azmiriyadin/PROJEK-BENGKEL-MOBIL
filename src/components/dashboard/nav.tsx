@@ -20,6 +20,7 @@ import {
   Settings,
   LifeBuoy,
   History,
+  Tags,
 } from "lucide-react";
 
 const menuItems = [
@@ -27,6 +28,7 @@ const menuItems = [
   { href: "/dashboard/bookings", label: "Bookings", icon: Calendar },
   { href: "/dashboard/customers", label: "Customers", icon: Users },
   { href: "/dashboard/inventory", label: "Inventory", icon: Boxes },
+  { href: "/dashboard/services", label: "Service Types", icon: Tags },
   { href: "/dashboard/invoices", label: "Invoices", icon: FileText },
   { href: "/dashboard/history", label: "History", icon: History },
 ];
