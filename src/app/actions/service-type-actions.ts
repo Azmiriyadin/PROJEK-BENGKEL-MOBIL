@@ -1,3 +1,4 @@
+
 'use server';
 
 import { createServerClient } from '@supabase/ssr';
@@ -33,7 +34,7 @@ export async function addDummyServiceTypes() {
     { name: 'Ganti Kampas Rem Depan', description: 'Hanya jasa penggantian kampas rem depan. Suku cadang belum termasuk.', price: 100.00 },
     { name: 'Ganti Kampas Rem Belakang', description: 'Hanya jasa penggantian kampas rem belakang. Suku cadang belum termasuk.', price: 90.00 },
     { name: 'Bubut Piringan Rem (per roda)', description: 'Meratakan kembali permukaan piringan rem untuk menghilangkan getaran.', price: 120.00 },
-    { name 'Kuras & Ganti Minyak Rem', description: 'Menguras total dan mengganti cairan minyak rem dengan standar DOT 4.', price: 150.00 },
+    { name: 'Kuras & Ganti Minyak Rem', description: 'Menguras total dan mengganti cairan minyak rem dengan standar DOT 4.', price: 150.00 },
     { name: 'Pembersihan & Pelumasan Sistem Rem', description: 'Membersihkan kaliper dan melumasi pin untuk performa optimal.', price: 80.00 },
 
     // Servis AC & Mesin (7)
