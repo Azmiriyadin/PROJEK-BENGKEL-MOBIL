@@ -6,10 +6,12 @@ import { Database, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { setupLandingPageTable } from "@/app/actions/landingpage-actions";
+import { useRouter } from "next/navigation";
 
 export function SetupDatabaseCard() {
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
+    const router = useRouter();
 
     const handleSetup = async () => {
         setIsLoading(true);
@@ -23,9 +25,10 @@ export function SetupDatabaseCard() {
         } else {
             toast({
                 title: 'Database Setup Complete!',
-                description: "The 'landing_page_content' table has been created successfully.",
+                description: "Initial content has been added to the 'landing_page_content' table.",
             });
-            // No need to call router.refresh() as revalidatePath is used in server action.
+            // Refresh the page to show the form now that data exists
+            router.refresh();
         }
         setIsLoading(false);
     };
@@ -34,10 +37,11 @@ export function SetupDatabaseCard() {
     return (
         <Alert>
             <Database className="h-4 w-4" />
-            <AlertTitle>Database Table Missing</AlertTitle>
+            <AlertTitle>Initial Content Missing</AlertTitle>
             <AlertDescription>
-                The required `landing_page_content` table was not found in your database. 
-                Click the button below to create it automatically.
+                The `landing_page_content` table is empty. 
+                Click the button below to insert the default content. 
+                (Note: Please ensure you have created the table in your Supabase project first).
             </AlertDescription>
             <Button onClick={handleSetup} disabled={isLoading} className="mt-4">
                 {isLoading ? (
@@ -45,7 +49,7 @@ export function SetupDatabaseCard() {
                 ) : (
                     <Database className="mr-2 h-4 w-4" />
                 )}
-                Setup Database Table
+                Insert Initial Content
             </Button>
         </Alert>
     );

@@ -6,6 +6,11 @@ import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import type { LandingPageContent } from '@/lib/types';
 
+/**
+ * Inserts the initial default content into the landing_page_content table.
+ * This function assumes the table has already been created manually in Supabase.
+ * It will not create the table. It will only insert the first row of data.
+ */
 export async function setupLandingPageTable() {
     const cookieStore = cookies();
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -18,30 +23,26 @@ export async function setupLandingPageTable() {
         cookies: { get: (name: string) => cookieStore.get(name)?.value },
     });
 
-    // 1. Create the table using the 'exec' RPC function
-    const { error: tableError } = await supabase.rpc('exec', {
-        sql: `
-            CREATE TABLE IF NOT EXISTS public.landing_page_content (
-                id TEXT PRIMARY KEY,
-                hero_title TEXT NOT NULL,
-                hero_subtitle TEXT NOT NULL,
-                hero_image_url TEXT NOT NULL,
-                services_title TEXT NOT NULL,
-                services_subtitle TEXT NOT NULL,
-                cta_title TEXT NOT NULL,
-                cta_subtitle TEXT NOT NULL,
-                created_at TIMESTAMPTZ DEFAULT NOW()
-            );
-        `
-    });
+    // We no longer attempt to create the table via RPC.
+    // We now assume the table exists and just try to insert the initial data.
 
-    if (tableError) {
-        // Log the specific error for debugging if table creation fails.
-        console.error('Database setup error:', tableError.message);
-        return { error: `Failed to create table: ${tableError.message}. Ensure the 'exec' RPC function exists in your database.` };
+    // 1. Check if any data already exists
+    const { data: existingData, error: checkError } = await supabase
+        .from('landing_page_content')
+        .select('id')
+        .limit(1);
+
+    // If the check itself fails (e.g., table not found), return that specific error.
+    if (checkError) {
+        return { error: `Database query failed: ${checkError.message}. Please ensure the 'landing_page_content' table exists in Supabase.` };
     }
 
-    // 2. Insert the initial row of data
+    // If data already exists, do nothing.
+    if (existingData && existingData.length > 0) {
+        return { success: true, message: 'Content already exists.' };
+    }
+    
+    // 2. Insert the initial row of data since none exists
     const { error: insertError } = await supabase
         .from('landing_page_content')
         .insert({ 
@@ -55,8 +56,8 @@ export async function setupLandingPageTable() {
             cta_subtitle: 'Mobil Anda layak mendapatkan yang terbaik. Pesan jadwal servis Anda di Gaspol Garage dan rasakan perbedaannya.',
         });
 
-    // Ignore '23505' which is a unique violation error (meaning the row already exists), which is fine.
-    if (insertError && insertError.code !== '23505') {
+    // If the insert fails, return the error.
+    if (insertError) {
          return { error: `Failed to insert initial data: ${insertError.message}` };
     }
 
