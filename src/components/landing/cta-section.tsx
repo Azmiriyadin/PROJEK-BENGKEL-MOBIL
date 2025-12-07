@@ -7,16 +7,15 @@ export function CtaSection() {
       <div className="container grid items-center justify-center gap-4 px-4 text-center md:px-6">
         <div className="space-y-3">
           <h2 className="text-3xl font-bold tracking-tighter md:text-4xl/tight font-headline">
-            Ready to Get Your Car Serviced?
+            Siap untuk Melakukan Servis Mobil Anda?
           </h2>
           <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-            Don&apos;t wait for a small issue to become a big problem. Schedule
-            your appointment online today. It&apos;s fast, easy, and convenient.
+            Jangan tunggu masalah kecil menjadi besar. Jadwalkan servis Anda secara online hari ini. Cepat, mudah, dan praktis.
           </p>
         </div>
         <div className="mx-auto w-full max-w-sm space-y-2">
           <Button asChild size="lg" className="w-full">
-            <Link href="/dashboard/bookings">Book Now</Link>
+            <Link href="/dashboard/bookings">Booking Servis</Link>
           </Button>
         </div>
       </div>

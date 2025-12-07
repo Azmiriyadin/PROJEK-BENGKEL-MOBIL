@@ -12,25 +12,25 @@ const featuredServices = [
     icon: <Droplets className="h-10 w-10 text-primary" />,
     title: 'Ganti Oli & Servis Berkala',
     description:
-      'Menjaga performa mesin optimal dengan penggantian oli rutin dan inspeksi menyeluruh.',
+      'Jaga performa mesin dengan penggantian oli dan filter secara rutin menggunakan produk berkualitas.',
   },
   {
     icon: <CircleDot className="h-10 w-10 text-primary" />,
     title: 'Servis Rem Profesional',
     description:
-      'Pemeriksaan dan perbaikan sistem pengereman untuk menjamin keselamatan Anda di jalan.',
+      'Pemeriksaan, pembersihan, dan penggantian komponen rem untuk menjamin keselamatan Anda.',
   },
   {
     icon: <Snowflake className="h-10 w-10 text-primary" />,
-    title: 'Perawatan AC Mobil',
+    title: 'Perawatan & Perbaikan AC',
     description:
-      'Memastikan sistem pendingin udara Anda bekerja sempurna untuk kenyamanan berkendara.',
+      'Pastikan kabin mobil Anda tetap sejuk dan nyaman dengan layanan servis AC lengkap kami.',
   },
   {
     icon: <Wrench className="h-10 w-10 text-primary" />,
-    title: 'Tune-Up & Diagnostik',
+    title: 'Tune-Up & Diagnostik Mesin',
     description:
-      'Mengembalikan efisiensi mesin dan mendeteksi masalah dengan peralatan diagnostik canggih.',
+      'Kembalikan efisiensi dan deteksi potensi masalah dengan peralatan diagnostik modern.',
   },
 ];
 
@@ -41,14 +41,13 @@ export function ServicesSection() {
         <div className="flex flex-col items-center justify-center space-y-4 text-center">
           <div className="space-y-2">
             <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm">
-              Our Services
+              Layanan Unggulan Kami
             </div>
             <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
-              Expert Care for Your Car
+              Perawatan Ahli untuk Mobil Anda
             </h2>
             <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-              We offer a comprehensive range of services performed by certified
-              mechanics to handle all your automotive needs.
+              Kami menawarkan rangkaian lengkap layanan servis mobil, ditangani oleh mekanik bersertifikat untuk semua kebutuhan kendaraan Anda.
             </p>
           </div>
         </div>
