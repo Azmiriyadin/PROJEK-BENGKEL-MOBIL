@@ -10,9 +10,20 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { NewCustomerForm } from '@/components/dashboard/new-customer-form';
+import { useMounted } from '@/hooks/use-mounted';
 
 export function AddCustomerDialog() {
     const [isOpen, setIsOpen] = useState(false);
+    const isMounted = useMounted();
+
+    if (!isMounted) {
+        return (
+            <Button disabled>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Customer
+            </Button>
+        );
+    }
 
     return (
          <Dialog open={isOpen} onOpenChange={setIsOpen}>

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { NewBookingForm } from '@/components/dashboard/new-booking-form';
 import type { Customer, Vehicle } from '@/lib/types';
+import { useMounted } from '@/hooks/use-mounted';
 
 type AddBookingDialogProps = {
     customers: Pick<Customer, 'id' | 'name'>[];
@@ -19,6 +20,16 @@ type AddBookingDialogProps = {
 
 export function AddBookingDialog({ customers, vehicles }: AddBookingDialogProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const isMounted = useMounted();
+
+    if (!isMounted) {
+        return (
+            <Button disabled>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                New Booking
+            </Button>
+        );
+    }
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>

@@ -31,6 +31,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/lib/types';
 import { createSupabaseBrowserClient } from '@/lib/utils';
 import { EditCustomerForm } from './edit-customer-form';
+import { useMounted } from '@/hooks/use-mounted';
 
 export function CustomerActions({ customer }: { customer: Customer }) {
   const supabase = createSupabaseBrowserClient();
@@ -38,6 +39,7 @@ export function CustomerActions({ customer }: { customer: Customer }) {
   const { toast } = useToast();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const isMounted = useMounted();
 
   const handleDelete = async () => {
     const { error } = await supabase
@@ -61,6 +63,15 @@ export function CustomerActions({ customer }: { customer: Customer }) {
     }
     setIsDeleteOpen(false);
   };
+  
+  if (!isMounted) {
+    return (
+       <Button aria-haspopup="true" size="icon" variant="ghost" disabled>
+          <MoreHorizontal className="h-4 w-4" />
+          <span className="sr-only">Toggle menu</span>
+        </Button>
+    );
+  }
 
   return (
     <>

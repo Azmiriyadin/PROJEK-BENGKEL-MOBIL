@@ -13,9 +13,11 @@ import {
 import type { InvoiceWithDetails } from '@/lib/types';
 import { InvoicePreview } from './invoice-preview';
 import { ScrollArea } from '../ui/scroll-area';
+import { useMounted } from '@/hooks/use-mounted';
 
 export function HistoryActions({ invoice }: { invoice: InvoiceWithDetails }) {
   const [isOpen, setIsOpen] = useState(false);
+  const isMounted = useMounted();
 
   // The appointment data needed by InvoicePreview is nested inside the invoice object
   const appointmentDetails = invoice.appointments ? {
@@ -23,6 +25,15 @@ export function HistoryActions({ invoice }: { invoice: InvoiceWithDetails }) {
     customers: invoice.customers,
     vehicles: invoice.appointments.vehicles,
   } : null;
+
+  if (!isMounted) {
+    return (
+        <Button variant="ghost" size="sm" disabled>
+          <Eye className="mr-2 h-4 w-4" />
+          View Invoice
+        </Button>
+    );
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>

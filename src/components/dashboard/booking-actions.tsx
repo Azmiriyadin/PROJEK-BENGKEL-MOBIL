@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { ServiceAppointment } from '@/lib/types';
 import { createSupabaseBrowserClient } from '@/lib/utils';
+import { useMounted } from '@/hooks/use-mounted';
 
 export function BookingActions({
   appointment,
@@ -23,6 +24,7 @@ export function BookingActions({
   const supabase = createSupabaseBrowserClient();
   const router = useRouter();
   const { toast } = useToast();
+  const isMounted = useMounted();
 
   const handleStatusChange = async (
     status: 'In Progress' | 'Completed' | 'Cancelled'
@@ -47,6 +49,15 @@ export function BookingActions({
       router.refresh();
     }
   };
+
+  if (!isMounted) {
+    return (
+      <Button aria-haspopup="true" size="icon" variant="ghost" disabled>
+        <MoreHorizontal className="h-4 w-4" />
+        <span className="sr-only">Toggle menu</span>
+      </Button>
+    );
+  }
 
   return (
     <DropdownMenu>

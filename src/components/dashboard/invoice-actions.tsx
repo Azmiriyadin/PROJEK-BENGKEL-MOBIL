@@ -13,9 +13,20 @@ import {
 import type { ServiceAppointmentWithDetails } from '@/lib/types';
 import { InvoicePreview } from './invoice-preview';
 import { ScrollArea } from '../ui/scroll-area';
+import { useMounted } from '@/hooks/use-mounted';
 
 export function InvoiceActions({ appointment }: { appointment: ServiceAppointmentWithDetails }) {
   const [isOpen, setIsOpen] = useState(false);
+  const isMounted = useMounted();
+
+  if (!isMounted) {
+    return (
+      <Button variant="outline" size="sm" disabled>
+        <FileText className="mr-2 h-4 w-4" />
+        Generate Invoice
+      </Button>
+    );
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
