@@ -107,10 +107,10 @@ export default function HelpPage() {
                 <div>
                   <h3 className="font-semibold">Email</h3>
                   <a
-                    href="mailto:support@gaspolgarage.com"
+                    href="mailto:support@autoassist.pro"
                     className="text-sm text-primary hover:underline"
                   >
-                    support@gaspolgarage.com
+                    support@autoassist.pro
                   </a>
                 </div>
               </div>

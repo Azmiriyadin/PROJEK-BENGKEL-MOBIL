@@ -41,7 +41,7 @@ export function DashboardNav() {
         <Link href="/dashboard" className="flex items-center gap-2.5">
           <Settings className="size-7 text-sidebar-primary" />
           <span className="text-lg font-semibold text-sidebar-foreground font-headline">
-            Gaspol Garage
+            AutoAssist Pro
           </span>
         </Link>
       </SidebarHeader>

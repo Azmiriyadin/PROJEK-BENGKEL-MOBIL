@@ -319,7 +319,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
 
         <footer className="text-center text-xs text-muted-foreground mt-12 pt-4 border-t">
             <p>Thank you for your business! Please make payment within 30 days.</p>
-            <p>Gaspol Garage | (123) 456-7890 | contact@gaspolgarage.com</p>
+            <p>AutoAssist Pro | (123) 456-7890 | contact@autoassist.pro</p>
         </footer>
       </>
     )
