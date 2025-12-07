@@ -13,9 +13,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { addDoc, collection } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
+import { createCustomer } from "@/app/actions/customer-actions";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -42,7 +41,7 @@ export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      await addDoc(collection(db, "customers"), values);
+      await createCustomer(values);
       toast({
         title: "Success!",
         description: "New customer has been added.",
@@ -54,7 +53,7 @@ export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: "There was a problem with your request. Check the console for more details.",
+        description: "There was a problem with your request.",
       });
     }
   }
