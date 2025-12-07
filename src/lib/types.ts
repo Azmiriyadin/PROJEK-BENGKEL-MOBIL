@@ -1,10 +1,3 @@
-
-
-
-
-
-
-
 // id, createdAt and updatedAt are managed by the database.
 
 export type Customer = {
@@ -91,3 +84,14 @@ export type InvoiceWithDetails = Invoice & {
     }) | null;
     invoice_items: InvoiceLineItem[]; // Will be fetched separately
 }
+
+export type LandingPageContent = {
+  id: string;
+  hero_title: string;
+  hero_subtitle: string;
+  hero_image_url: string;
+  services_title: string;
+  services_subtitle: string;
+  cta_title: string;
+  cta_subtitle: string;
+};

@@ -31,7 +31,12 @@ const featuredServices = [
   },
 ];
 
-export function ServicesSection() {
+type ServicesSectionProps = {
+  title: string;
+  subtitle: string;
+};
+
+export function ServicesSection({ title, subtitle }: ServicesSectionProps) {
   return (
     <section id="services" className="w-full py-12 md:py-24 lg:py-32">
       <div className="container px-4 md:px-6">
@@ -41,10 +46,10 @@ export function ServicesSection() {
               Layanan Unggulan
             </div>
             <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
-              Crafted for Car Enthusiasts
+              {title}
             </h2>
             <p className="max-w-[900px] text-gray-400 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-              Kami tidak hanya memperbaiki mobil, kami menyempurnakannya. Setiap layanan dirancang untuk performa, daya tahan, dan kepuasan berkendara.
+              {subtitle}
             </p>
           </div>
         </div>

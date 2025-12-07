@@ -3,20 +3,22 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 type HeroSectionProps = {
+  title: string;
+  subtitle: string;
   imageUrl: string;
-  imageAlt: string;
 };
 
-export function HeroSection({ imageUrl, imageAlt }: HeroSectionProps) {
+export function HeroSection({ title, subtitle, imageUrl }: HeroSectionProps) {
+  const imageAlt = "Mobil sport modern di dalam garasi yang canggih dengan pencahayaan dramatis";
   return (
     <section className="relative w-full py-20 md:py-32 flex items-center justify-center text-center">
       <div className="container px-4 md:px-6 relative z-10">
         <div className="max-w-4xl mx-auto space-y-6">
           <h1 className="text-4xl font-headline tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl bg-clip-text text-transparent bg-gradient-to-r from-red-500 via-blue-500 to-green-500">
-            Precision Engineering, Peak Performance.
+            {title}
           </h1>
           <p className="max-w-2xl mx-auto text-lg text-gray-300 md:text-xl">
-            Selamat datang di Gaspol Garage, tempat di mana teknologi canggih bertemu dengan keahlian mekanik untuk memberikan perawatan terbaik bagi kendaraan Anda.
+            {subtitle}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button asChild size="lg" className="bg-white text-black hover:bg-gray-200">
