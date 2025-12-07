@@ -34,7 +34,12 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const supabase = createSupabaseBrowserClient();
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
-  const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
+  const [lineItems, setLineItems] = useState<InvoiceLineItem[]>(
+    // CORRECT INITIALIZATION:
+    // Directly initialize with archived items if they exist.
+    // This prevents the component from rendering with an empty list initially.
+    isArchived && archivedInvoice ? archivedInvoice.invoice_items || [] : []
+  );
   const [inventory, setInventory] = useState<TInventoryItem[]>([]);
   
   const invoiceContentId = `invoice-content-${appointment.id}`;
@@ -49,13 +54,6 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
       fetchInventory();
     }
   }, [supabase, isArchived]);
-
-  // If this is an archived invoice, load its line items from the prop
-  useEffect(() => {
-    if (isArchived && archivedInvoice) {
-      setLineItems(archivedInvoice.invoice_items || []);
-    }
-  }, [isArchived, archivedInvoice]);
 
 
   const { subtotal, tax, total } = useMemo(() => {
@@ -345,5 +343,3 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
     )
   }
 }
-
-    
