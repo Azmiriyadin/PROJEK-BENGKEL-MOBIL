@@ -20,6 +20,7 @@ import {
   LifeBuoy,
   Tags,
   History,
+  ShieldCheck,
 } from "lucide-react";
 
 const menuItems = [
@@ -30,6 +31,7 @@ const menuItems = [
   { href: "/dashboard/services", label: "Service Types", icon: Tags },
   { href: "/dashboard/invoices", label: "Invoices", icon: FileText },
   { href: "/dashboard/history", label: "History", icon: History },
+  { href: "/dashboard/superadmin", label: "Super Admin", icon: ShieldCheck },
 ];
 
 export function DashboardNav() {
