@@ -1,3 +1,7 @@
+"use client";
+import React, { useState, useEffect } from 'react';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import {
   Card,
   CardContent,
@@ -5,14 +9,58 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { appointments, inventory, customers } from "@/lib/dummy-data";
 import { Users, Calendar, Box, Wrench } from "lucide-react";
+import type { ServiceAppointment, InventoryItem, Customer } from '@/lib/types';
+import { isToday } from 'date-fns';
 
 export default function DashboardPage() {
-    const upcomingAppointments = appointments.filter(a => a.status === 'Scheduled').length;
-    const lowStockItems = inventory.filter(i => i.quantity < i.lowStockThreshold).length;
-    const totalCustomers = customers.length;
-    const servicesToday = appointments.filter(a => a.scheduledAt.toDateString() === new Date().toDateString()).length;
+    const [upcomingAppointments, setUpcomingAppointments] = useState(0);
+    const [lowStockItems, setLowStockItems] = useState(0);
+    const [totalCustomers, setTotalCustomers] = useState(0);
+    const [servicesToday, setServicesToday] = useState(0);
+
+    useEffect(() => {
+        const appointmentsQuery = query(collection(db, "appointments"), where("status", "==", "Scheduled"));
+        const appointmentsUnsubscribe = onSnapshot(appointmentsQuery, (querySnapshot) => {
+            const upcoming: ServiceAppointment[] = [];
+            let todayCount = 0;
+            querySnapshot.forEach((doc) => {
+                const data = doc.data();
+                const scheduledAt = data.scheduledAt.toDate();
+                if (scheduledAt > new Date()) {
+                    upcoming.push({ id: doc.id, ...data, scheduledAt } as ServiceAppointment);
+                }
+                if (isToday(scheduledAt)) {
+                    todayCount++;
+                }
+            });
+            setUpcomingAppointments(upcoming.length);
+            setServicesToday(todayCount);
+        });
+        
+        const inventoryQuery = query(collection(db, "inventory"));
+        const inventoryUnsubscribe = onSnapshot(inventoryQuery, (querySnapshot) => {
+            let lowStockCount = 0;
+            querySnapshot.forEach((doc) => {
+                const item = doc.data() as InventoryItem;
+                if (item.quantity < item.lowStockThreshold) {
+                    lowStockCount++;
+                }
+            });
+            setLowStockItems(lowStockCount);
+        });
+
+        const customersQuery = query(collection(db, "customers"));
+        const customersUnsubscribe = onSnapshot(customersQuery, (querySnapshot) => {
+            setTotalCustomers(querySnapshot.size);
+        });
+
+        return () => {
+            appointmentsUnsubscribe();
+            inventoryUnsubscribe();
+            customersUnsubscribe();
+        };
+    }, []);
 
   return (
     <>

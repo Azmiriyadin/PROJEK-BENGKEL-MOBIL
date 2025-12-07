@@ -1,3 +1,7 @@
+"use client";
+import React, { useState, useEffect } from 'react';
+import { collection, onSnapshot, query } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { PlusCircle, MoreHorizontal } from "lucide-react";
@@ -23,10 +27,25 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { inventory } from "@/lib/dummy-data";
 import { InventorySuggestion } from "@/components/dashboard/inventory-suggestion";
+import type { InventoryItem } from '@/lib/types';
 
 export default function InventoryPage() {
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
+
+    useEffect(() => {
+        const q = query(collection(db, "inventory"));
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+            const inventoryData: InventoryItem[] = [];
+            querySnapshot.forEach((doc) => {
+                inventoryData.push({ id: doc.id, ...doc.data() } as InventoryItem);
+            });
+            setInventory(inventoryData);
+        });
+
+        return () => unsubscribe();
+    }, []);
+
     return (
         <>
             <PageHeader title="Inventory" description="Manage your spare parts and supplies.">

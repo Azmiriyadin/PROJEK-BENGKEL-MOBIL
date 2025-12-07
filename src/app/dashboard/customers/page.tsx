@@ -1,3 +1,7 @@
+"use client";
+import React, { useState, useEffect } from 'react';
+import { collection, onSnapshot, query } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { PlusCircle, MoreHorizontal } from "lucide-react";
@@ -22,9 +26,24 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { customers } from "@/lib/dummy-data";
+import type { Customer } from '@/lib/types';
 
 export default function CustomersPage() {
+    const [customers, setCustomers] = useState<Customer[]>([]);
+
+    useEffect(() => {
+        const q = query(collection(db, "customers"));
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+            const customersData: Customer[] = [];
+            querySnapshot.forEach((doc) => {
+                customersData.push({ id: doc.id, ...doc.data() } as Customer);
+            });
+            setCustomers(customersData);
+        });
+
+        return () => unsubscribe();
+    }, []);
+
     return (
         <>
             <PageHeader title="Customers" description="Manage your customer profiles.">
