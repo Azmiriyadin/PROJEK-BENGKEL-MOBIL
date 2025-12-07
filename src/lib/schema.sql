@@ -1,94 +1,88 @@
--- ### SQL Schema for AutoAssist Pro ###
-
--- Pastikan Anda menjalankan ini di SQL Editor Supabase.
-
--- 1. Tabel untuk Pelanggan (Customers)
--- Tabel ini menyimpan informasi dasar tentang setiap pelanggan.
-CREATE TABLE IF NOT EXISTS customers (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name TEXT NOT NULL,
-    email TEXT NOT NULL UNIQUE,
-    phone TEXT,
-    address TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+-- Create Customers Table
+create table if not exists customers (
+  id uuid default gen_random_uuid() primary key,
+  name text not null,
+  email text not null unique,
+  phone text,
+  address text,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
-COMMENT ON TABLE customers IS 'Menyimpan data profil setiap pelanggan.';
-
--- 2. Tabel untuk Kendaraan (Vehicles)
--- Setiap kendaraan terhubung dengan seorang pelanggan.
-CREATE TABLE IF NOT EXISTS vehicles (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    make TEXT NOT NULL,
-    model TEXT NOT NULL,
-    year INT NOT NULL,
-    vin TEXT,
-    license_plate TEXT NOT NULL,
-    customer_id UUID REFERENCES customers(id) ON DELETE CASCADE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+-- Create Vehicles Table
+create table if not exists vehicles (
+  id uuid default gen_random_uuid() primary key,
+  make text not null,
+  model text not null,
+  year int not null,
+  vin text,
+  license_plate text not null,
+  customer_id uuid references customers(id) on delete cascade,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
-COMMENT ON TABLE vehicles IS 'Menyimpan detail kendaraan yang dimiliki oleh pelanggan.';
-
--- 3. Tabel untuk Janji Servis (Appointments)
--- Mencatat semua jadwal servis yang terhubung dengan pelanggan dan kendaraan.
-CREATE TABLE IF NOT EXISTS appointments (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    customer_id UUID REFERENCES customers(id) ON DELETE SET NULL,
-    vehicle_id UUID REFERENCES vehicles(id) ON DELETE SET NULL,
-    service_type TEXT NOT NULL,
-    scheduled_at TIMESTAMPTZ NOT NULL,
-    status TEXT NOT NULL DEFAULT 'Scheduled', -- (e.g., 'Scheduled', 'In Progress', 'Completed', 'Cancelled')
-    notes TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+-- Create Inventory Table
+create table if not exists inventory (
+  id uuid default gen_random_uuid() primary key,
+  name text not null,
+  sku text unique,
+  quantity int default 0 not null,
+  price real default 0.0 not null,
+  supplier text,
+  low_stock_threshold int default 10 not null,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
-COMMENT ON TABLE appointments IS 'Mencatat semua jadwal servis atau booking.';
-
--- 4. Tabel untuk Inventaris (Inventory)
--- Mengelola stok suku cadang dan perlengkapan bengkel.
-CREATE TABLE IF NOT EXISTS inventory (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name TEXT NOT NULL,
-    sku TEXT UNIQUE,
-    quantity INT NOT NULL DEFAULT 0,
-    price NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
-    supplier TEXT,
-    low_stock_threshold INT NOT NULL DEFAULT 5,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+-- Create Appointments Table
+create table if not exists appointments (
+  id uuid default gen_random_uuid() primary key,
+  customer_id uuid references customers(id) on delete cascade,
+  vehicle_id uuid references vehicles(id) on delete cascade,
+  service_type text not null,
+  scheduled_at timestamp with time zone not null,
+  status text not null default 'Scheduled', -- Scheduled, In Progress, Completed, Cancelled
+  notes text,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
-COMMENT ON TABLE inventory IS 'Mengelola stok suku cadang dan perlengkapan.';
+-- Create Invoices Table
+create table if not exists invoices (
+  id uuid default gen_random_uuid() primary key,
+  service_id uuid references appointments(id),
+  customer_id uuid references customers(id),
+  amount real not null,
+  issued_at timestamp with time zone not null,
+  paid_at timestamp with time zone,
+  status text not null default 'Draft', -- Draft, Sent, Paid, Overdue
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
 
--- Mengaktifkan Row Level Security (RLS) untuk keamanan.
--- Ini adalah praktik terbaik di Supabase.
--- Secara default, tidak ada yang bisa mengakses data kecuali ada kebijakan (policy) yang mengizinkannya.
-ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE vehicles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE inventory ENABLE ROW LEVEL SECURITY;
+-- RLS Policies
+-- Enable RLS for all tables
+alter table customers enable row level security;
+alter table vehicles enable row level security;
+alter table inventory enable row level security;
+alter table appointments enable row level security;
+alter table invoices enable row level security;
 
--- Membuat Kebijakan (Policies) Keamanan Dasar
--- Mengizinkan pengguna yang sudah login (authenticated) untuk melakukan semua operasi (CRUD).
--- Anda harus menyesuaikan ini untuk aturan yang lebih ketat di produksi.
-CREATE POLICY "Allow all for authenticated users" ON customers
-    FOR ALL
-    USING (auth.role() = 'authenticated')
-    WITH CHECK (auth.role() = 'authenticated');
+-- Policies for authenticated users
+-- Allow authenticated users to perform all actions on their own data.
+-- This is a broad policy for a starter kit. In production, you'd want more granular control.
+create policy "Allow all for authenticated users" on customers for all
+  to authenticated
+  using (true);
 
-CREATE POLICY "Allow all for authenticated users" ON vehicles
-    FOR ALL
-    USING (auth.role() = 'authenticated')
-    WITH CHECK (auth.role() = 'authenticated');
+create policy "Allow all for authenticated users" on vehicles for all
+  to authenticated
+  using (true);
 
-CREATE POLICY "Allow all for authenticated users" ON appointments
-    FOR ALL
-    USING (auth.role() = 'authenticated')
-    WITH CHECK (auth.role() = 'authenticated');
+create policy "Allow all for authenticated users" on inventory for all
+  to authenticated
+  using (true);
 
-CREATE POLICY "Allow all for authenticated users" ON inventory
-    FOR ALL
-    USING (auth.role() = 'authenticated')
-    WITH CHECK (auth.role() = 'authenticated');
+create policy "Allow all for authenticated users" on appointments for all
+  to authenticated
+  using (true);
 
--- Selesai. Setelah menjalankan skrip ini, database Anda siap digunakan.
+create policy "Allow all for authenticated users" on invoices for all
+  to authenticated
+  using (true);

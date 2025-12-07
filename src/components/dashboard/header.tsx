@@ -14,23 +14,21 @@ import { Button } from "../ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Menu, LogOut } from "lucide-react";
 import { getImage } from "@/lib/placeholder-images";
-import { useAuthContext, useAuth } from "@/app/firebase-provider";
 import { useRouter } from "next/navigation";
-import { signOut } from "firebase/auth";
+import { createSupabaseBrowserClient } from '@/lib/utils';
+import type { User } from '@supabase/supabase-js';
 
 
-export function Header() {
+export function Header({ user }: { user: User | null }) {
   const isMobile = useIsMobile();
-  const auth = useAuth();
-  const { user } = useAuthContext();
+  const supabase = createSupabaseBrowserClient();
   const router = useRouter();
   const userAvatar = getImage("user-avatar");
 
   const onLogout = async () => {
-    if (auth) {
-        await signOut(auth);
-    }
+    await supabase.auth.signOut();
     router.push('/login');
+    router.refresh();
   }
 
   return (

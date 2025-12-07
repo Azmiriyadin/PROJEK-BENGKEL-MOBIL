@@ -13,9 +13,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { useDB } from "@/app/firebase-provider";
 import { useToast } from "@/hooks/use-toast";
-import { addDoc, collection } from "firebase/firestore";
+import { createSupabaseBrowserClient } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Item name is required." }),
@@ -23,7 +24,7 @@ const formSchema = z.object({
   quantity: z.coerce.number().int().min(0, { message: "Quantity can't be negative." }),
   price: z.coerce.number().min(0, { message: "Price can't be negative." }),
   supplier: z.string().min(2, { message: "Supplier is required." }),
-  lowStockThreshold: z.coerce.number().int().min(0, { message: "Threshold can't be negative." }),
+  low_stock_threshold: z.coerce.number().int().min(0, { message: "Threshold can't be negative." }),
 });
 
 type NewInventoryItemFormProps = {
@@ -31,7 +32,8 @@ type NewInventoryItemFormProps = {
 };
 
 export function NewInventoryItemForm({ onFormSubmit }: NewInventoryItemFormProps) {
-  const db = useDB();
+  const supabase = createSupabaseBrowserClient();
+  const router = useRouter();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,28 +43,28 @@ export function NewInventoryItemForm({ onFormSubmit }: NewInventoryItemFormProps
       quantity: 0,
       price: 0,
       supplier: "",
-      lowStockThreshold: 10,
+      low_stock_threshold: 10,
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!db) return;
-    try {
-      await addDoc(collection(db, "inventory"), values);
-      toast({
+    const { error } = await supabase.from('inventory').insert([values]);
+    if (error) {
+        toast({
+            variant: "destructive",
+            title: "Uh oh! Something went wrong.",
+            description: error.message || "There was a problem with your request.",
+        });
+        return;
+    }
+    
+    toast({
         title: "Success!",
         description: "New inventory item has been added.",
-      });
-      form.reset();
-      onFormSubmit();
-    } catch (error) {
-      const fbError = error as { message?: string };
-      toast({
-        variant: "destructive",
-        title: "Uh oh! Something went wrong.",
-        description: fbError.message || "There was a problem with your request.",
-      });
-    }
+    });
+    form.reset();
+    onFormSubmit();
+    router.refresh();
   }
 
   return (
@@ -137,7 +139,7 @@ export function NewInventoryItemForm({ onFormSubmit }: NewInventoryItemFormProps
         />
          <FormField
             control={form.control}
-            name="lowStockThreshold"
+            name="low_stock_threshold"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Low Stock Threshold</FormLabel>
@@ -148,7 +150,9 @@ export function NewInventoryItemForm({ onFormSubmit }: NewInventoryItemFormProps
               </FormItem>
             )}
           />
-        <Button type="submit" className="w-full">Add Item</Button>
+        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? 'Saving...' : 'Add Item'}
+        </Button>
       </form>
     </Form>
   );

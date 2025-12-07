@@ -1,6 +1,5 @@
-"use client";
-import React, { useState, useEffect, useCallback } from 'react';
-import { useDB } from '@/app/firebase-provider';
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { FileText } from "lucide-react";
@@ -19,62 +18,43 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { format } from "date-fns";
-import { useToast } from '@/hooks/use-toast';
-import { collection, onSnapshot, query, where, doc, getDoc } from 'firebase/firestore';
-import type { ServiceAppointment, Customer, Vehicle } from '@/lib/types';
+import type { ServiceAppointmentWithDetails } from '@/lib/types';
 
 
-export default function InvoicesPage() {
-    const db = useDB();
-    const { toast } = useToast();
-    const [completedServices, setCompletedServices] = useState<any[]>([]);
+async function getCompletedServices(supabase: ReturnType<typeof createServerClient>) {
+     const { data, error } = await supabase
+        .from('appointments')
+        .select(`
+            *,
+            customers (id, name),
+            vehicles (id, make, model)
+        `)
+        .eq('status', 'Completed')
+        .order('scheduled_at', { ascending: false });
+
+    if (error) {
+        console.error("Error fetching completed services:", error);
+        return [];
+    }
+    return data as ServiceAppointmentWithDetails[];
+}
+
+
+export default async function InvoicesPage() {
+    const cookieStore = cookies()
+    const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          cookies: {
+            get(name: string) {
+              return cookieStore.get(name)?.value
+            },
+          },
+        }
+      )
     
-    const fetchCompletedServices = useCallback(async () => {
-        if (!db) return;
-        const q = query(collection(db, "appointments"), where("status", "==", "Completed"));
-
-        const unsubscribe = onSnapshot(q, async (querySnapshot) => {
-            const services: any[] = [];
-            for (const appointmentDoc of querySnapshot.docs) {
-                const appointmentData = appointmentDoc.data() as ServiceAppointment;
-                
-                let customerData: Customer | null = null;
-                if (appointmentData.customerId) {
-                    const customerRef = doc(db, 'customers', appointmentData.customerId);
-                    const customerSnap = await getDoc(customerRef);
-                    if(customerSnap.exists()){
-                        customerData = customerSnap.data() as Customer;
-                    }
-                }
-
-                let vehicleData: Vehicle | null = null;
-                if(appointmentData.vehicleId) {
-                    const vehicleRef = doc(db, 'vehicles', appointmentData.vehicleId);
-                    const vehicleSnap = await getDoc(vehicleRef);
-                     if(vehicleSnap.exists()){
-                        vehicleData = vehicleSnap.data() as Vehicle;
-                    }
-                }
-
-                services.push({
-                    id: appointmentDoc.id,
-                    ...appointmentData,
-                    customers: customerData,
-                    vehicles: vehicleData,
-                });
-            }
-            setCompletedServices(services);
-        }, (error) => {
-            console.error("Error fetching completed services:", error);
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch completed services.' });
-        });
-
-        return unsubscribe;
-    }, [db, toast]);
-
-    useEffect(() => {
-        fetchCompletedServices();
-    }, [fetchCompletedServices]);
+    const completedServices = await getCompletedServices(supabase);
 
     return (
         <>
@@ -99,8 +79,8 @@ export default function InvoicesPage() {
                                 <TableRow key={appointment.id}>
                                     <TableCell className="font-medium">{appointment.customers?.name || 'Unknown'}</TableCell>
                                     <TableCell>{appointment.vehicles ? `${appointment.vehicles.make} ${appointment.vehicles.model}` : 'Unknown'}</TableCell>
-                                    <TableCell>{appointment.serviceType}</TableCell>
-                                    <TableCell>{format(appointment.scheduledAt.toDate(), "PPP")}</TableCell>
+                                    <TableCell>{appointment.service_type}</TableCell>
+                                    <TableCell>{format(new Date(appointment.scheduled_at), "PPP")}</TableCell>
                                     <TableCell className="text-right">
                                         <Button variant="outline" size="sm">
                                             <FileText className="mr-2 h-4 w-4" />

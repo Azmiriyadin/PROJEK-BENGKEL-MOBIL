@@ -1,6 +1,5 @@
-"use client";
-import React, { useState, useEffect, useCallback } from 'react';
-import { useDB } from '@/app/firebase-provider';
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { PlusCircle, MoreHorizontal } from "lucide-react";
@@ -19,13 +18,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -35,51 +27,37 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { InventorySuggestion } from "@/components/dashboard/inventory-suggestion";
 import type { InventoryItem } from '@/lib/types';
-import { NewInventoryItemForm } from '@/components/dashboard/new-inventory-item-form';
-import { useToast } from '@/hooks/use-toast';
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { AddInventoryItemDialog } from '@/components/dashboard/add-inventory-item-dialog';
 
-export default function InventoryPage() {
-    const db = useDB();
-    const { toast } = useToast();
-    const [inventory, setInventory] = useState<InventoryItem[]>([]);
-    const [isFormOpen, setIsFormOpen] = useState(false);
+async function getInventory(supabase: ReturnType<typeof createServerClient>) {
+    const { data, error } = await supabase.from('inventory').select('*').order('name');
+    if (error) {
+        console.error("Error fetching inventory:", error);
+        return [];
+    }
+    return data as InventoryItem[];
+}
 
-    const fetchInventory = useCallback(() => {
-        if (!db) return;
-        const inventoryQuery = query(collection(db, 'inventory'), orderBy('name'));
-        const unsubscribe = onSnapshot(inventoryQuery, (snapshot) => {
-            const inventoryList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem));
-            setInventory(inventoryList);
-        }, (error) => {
-            console.error("Error fetching inventory:", error);
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch inventory.' });
-        });
-        return unsubscribe;
-    }, [db, toast]);
 
-    useEffect(() => {
-        const unsubscribe = fetchInventory();
-        return () => unsubscribe && unsubscribe();
-    }, [fetchInventory]);
+export default async function InventoryPage() {
+    const cookieStore = cookies()
+    const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          cookies: {
+            get(name: string) {
+              return cookieStore.get(name)?.value
+            },
+          },
+        }
+    )
+    const inventory = await getInventory(supabase);
 
     return (
         <>
             <PageHeader title="Inventory" description="Manage your spare parts and supplies.">
-                <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-                    <DialogTrigger asChild>
-                        <Button>
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Add Item
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
-                        <DialogHeader>
-                            <DialogTitle>Add New Inventory Item</DialogTitle>
-                        </DialogHeader>
-                        <NewInventoryItemForm onFormSubmit={() => { setIsFormOpen(false); }} />
-                    </DialogContent>
-                </Dialog>
+                <AddInventoryItemDialog />
             </PageHeader>
             <div className="grid gap-8">
                 <InventorySuggestion />
@@ -111,7 +89,7 @@ export default function InventoryPage() {
                                     <TableRow key={item.id}>
                                         <TableCell className="font-medium">
                                             {item.name}
-                                            {item.quantity < item.lowStockThreshold && (
+                                            {item.quantity < item.low_stock_threshold && (
                                                 <Badge variant="destructive" className="ml-2">Low Stock</Badge>
                                             )}
                                         </TableCell>

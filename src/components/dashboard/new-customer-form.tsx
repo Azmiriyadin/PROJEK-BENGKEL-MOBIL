@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { useDB } from "@/app/firebase-provider";
-import { addDoc, collection } from "firebase/firestore";
+import { createSupabaseBrowserClient } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -29,7 +29,8 @@ type NewCustomerFormProps = {
 };
 
 export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
-  const db = useDB();
+  const supabase = createSupabaseBrowserClient();
+  const router = useRouter();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -42,23 +43,24 @@ export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!db) return;
-    try {
-      await addDoc(collection(db, "customers"), values);
-      toast({
-        title: "Success!",
-        description: "New customer has been added.",
-      });
-      form.reset();
-      onFormSubmit();
-    } catch (error) {
-      const fbError = error as { message?: string };
+    const { error } = await supabase.from('customers').insert([values]);
+
+    if (error) {
       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: fbError.message || "There was a problem with your request.",
+        description: error.message || "There was a problem with your request.",
       });
+      return;
     }
+
+    toast({
+      title: "Success!",
+      description: "New customer has been added.",
+    });
+    form.reset();
+    onFormSubmit();
+    router.refresh(); // Refresh the page to see the new customer
   }
 
   return (
@@ -116,7 +118,9 @@ export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full">Add Customer</Button>
+        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? 'Saving...' : 'Add Customer'}
+        </Button>
       </form>
     </Form>
   );

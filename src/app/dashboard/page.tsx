@@ -1,5 +1,3 @@
-"use client";
-import React, { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
@@ -8,55 +6,31 @@ import {
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { Users, Calendar, Box, Wrench } from "lucide-react";
-import { useDB } from '../firebase-provider';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
 import { isToday } from 'date-fns';
 
-export default function DashboardPage() {
-    const db = useDB();
-    const [stats, setStats] = useState({
-        upcomingAppointments: 0,
-        lowStockItems: 0,
-        totalCustomers: 0,
-        servicesToday: 0
-    });
+export default async function DashboardPage() {
+    const cookieStore = cookies()
+    const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          cookies: {
+            get(name: string) {
+              return cookieStore.get(name)?.value
+            },
+          },
+        }
+      )
 
-    useEffect(() => {
-        if (!db) return;
-
-        // Fetch appointments
-        const appointmentsQuery = query(collection(db, 'appointments'), where('status', '==', 'Scheduled'));
-        const unsubAppointments = onSnapshot(appointmentsQuery, (snapshot) => {
-            let todayCount = 0;
-            const upcoming = snapshot.docs.filter(doc => {
-                const scheduledDate = doc.data().scheduledAt.toDate();
-                if (isToday(scheduledDate)) {
-                    todayCount++;
-                }
-                return scheduledDate > new Date();
-            });
-            setStats(prev => ({ ...prev, upcomingAppointments: upcoming.length, servicesToday: todayCount }));
-        });
-
-        // Fetch inventory
-        const inventoryQuery = query(collection(db, 'inventory'));
-        const unsubInventory = onSnapshot(inventoryQuery, (snapshot) => {
-            const lowStock = snapshot.docs.filter(doc => doc.data().quantity < doc.data().lowStockThreshold);
-            setStats(prev => ({ ...prev, lowStockItems: lowStock.length }));
-        });
-
-        // Fetch customers
-        const customersQuery = collection(db, 'customers');
-        const unsubCustomers = onSnapshot(customersQuery, (snapshot) => {
-            setStats(prev => ({ ...prev, totalCustomers: snapshot.size }));
-        });
-
-        return () => {
-            unsubAppointments();
-            unsubInventory();
-            unsubCustomers();
-        };
-    }, [db]);
+    const { data: appointments } = await supabase.from('appointments').select('id, scheduled_at, status');
+    const { count: totalCustomers } = await supabase.from('customers').select('*', { count: 'exact', head: true });
+    const { data: inventory } = await supabase.from('inventory').select('quantity, low_stock_threshold');
+    
+    const upcomingAppointments = appointments?.filter(a => new Date(a.scheduled_at) > new Date() && a.status === 'Scheduled').length || 0;
+    const servicesToday = appointments?.filter(a => isToday(new Date(a.scheduled_at))).length || 0;
+    const lowStockItems = inventory?.filter(i => i.quantity < i.low_stock_threshold).length || 0;
 
   return (
     <>
@@ -68,7 +42,7 @@ export default function DashboardPage() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.upcomingAppointments}</div>
+            <div className="text-2xl font-bold">{upcomingAppointments}</div>
             <p className="text-xs text-muted-foreground">Services scheduled for the coming days.</p>
           </CardContent>
         </Card>
@@ -78,7 +52,7 @@ export default function DashboardPage() {
             <Box className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.lowStockItems}</div>
+            <div className="text-2xl font-bold">{lowStockItems}</div>
             <p className="text-xs text-muted-foreground">Items that need reordering soon.</p>
           </CardContent>
         </Card>
@@ -88,7 +62,7 @@ export default function DashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalCustomers}</div>
+            <div className="text-2xl font-bold">{totalCustomers}</div>
             <p className="text-xs text-muted-foreground">Total number of registered customers.</p>
           </CardContent>
         </Card>
@@ -98,7 +72,7 @@ export default function DashboardPage() {
             <Wrench className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.servicesToday}</div>
+            <div className="text-2xl font-bold">{servicesToday}</div>
             <p className="text-xs text-muted-foreground">Vehicles being serviced today.</p>
           </CardContent>
         </Card>

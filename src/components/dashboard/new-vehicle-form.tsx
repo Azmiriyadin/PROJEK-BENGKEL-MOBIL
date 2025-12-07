@@ -20,17 +20,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useDB } from "@/app/firebase-provider";
 import { useToast } from "@/hooks/use-toast";
 import type { Customer } from "@/lib/types";
-import { addDoc, collection } from "firebase/firestore";
+import { createSupabaseBrowserClient } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 const formSchema = z.object({
-  customerId: z.string().min(1, { message: "Customer is required." }),
+  customer_id: z.string().uuid({ message: "Customer is required." }),
   make: z.string().min(2, { message: "Make is required." }),
   model: z.string().min(1, { message: "Model is required." }),
   year: z.coerce.number().min(1900, { message: "Invalid year." }).max(new Date().getFullYear() + 1, { message: "Invalid year." }),
-  licensePlate: z.string().min(2, { message: "License plate is required." }),
+  license_plate: z.string().min(2, { message: "License plate is required." }),
   vin: z.string().optional(),
 });
 
@@ -40,7 +40,8 @@ type NewVehicleFormProps = {
 };
 
 export function NewVehicleForm({ customers, onFormSubmit }: NewVehicleFormProps) {
-  const db = useDB();
+  const supabase = createSupabaseBrowserClient();
+  const router = useRouter();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -48,29 +49,28 @@ export function NewVehicleForm({ customers, onFormSubmit }: NewVehicleFormProps)
       make: "",
       model: "",
       year: new Date().getFullYear(),
-      licensePlate: "",
+      license_plate: "",
       vin: "",
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!db) return;
-    try {
-      await addDoc(collection(db, "vehicles"), values);
-      toast({
-        title: "Success!",
-        description: "New vehicle has been added.",
-      });
-      form.reset();
-      onFormSubmit();
-    } catch (error) {
-      const fbError = error as { message?: string };
-      toast({
+    const { error } = await supabase.from('vehicles').insert([values]);
+    if (error) {
+       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: fbError.message || "There was a problem with your request.",
+        description: error.message || "There was a problem with your request.",
       });
+      return;
     }
+    toast({
+      title: "Success!",
+      description: "New vehicle has been added.",
+    });
+    form.reset();
+    onFormSubmit();
+    router.refresh();
   }
 
   return (
@@ -78,7 +78,7 @@ export function NewVehicleForm({ customers, onFormSubmit }: NewVehicleFormProps)
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
-          name="customerId"
+          name="customer_id"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Owner</FormLabel>
@@ -144,7 +144,7 @@ export function NewVehicleForm({ customers, onFormSubmit }: NewVehicleFormProps)
             />
              <FormField
                 control={form.control}
-                name="licensePlate"
+                name="license_plate"
                 render={({ field }) => (
                 <FormItem>
                     <FormLabel>License Plate</FormLabel>
@@ -170,7 +170,9 @@ export function NewVehicleForm({ customers, onFormSubmit }: NewVehicleFormProps)
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full">Add Vehicle</Button>
+        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? 'Saving...' : 'Add Vehicle'}
+        </Button>
       </form>
     </Form>
   );

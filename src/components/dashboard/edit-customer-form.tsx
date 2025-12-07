@@ -15,8 +15,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { Customer } from "@/lib/types";
-import { useDB } from "@/app/firebase-provider";
-import { doc, updateDoc } from "firebase/firestore";
+import { createSupabaseBrowserClient } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -31,7 +31,8 @@ type EditCustomerFormProps = {
 };
 
 export function EditCustomerForm({ customer, onFormSubmit }: EditCustomerFormProps) {
-  const db = useDB();
+  const supabase = createSupabaseBrowserClient();
+  const router = useRouter();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -44,24 +45,26 @@ export function EditCustomerForm({ customer, onFormSubmit }: EditCustomerFormPro
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!db) return;
-    try {
-      const customerRef = doc(db, "customers", customer.id);
-      await updateDoc(customerRef, values);
-
-      toast({
-        title: "Success!",
-        description: "Customer has been updated.",
-      });
-      onFormSubmit();
-    } catch (error) {
-      const fbError = error as { message?: string };
-      toast({
+    const { error } = await supabase
+      .from('customers')
+      .update(values)
+      .eq('id', customer.id);
+    
+    if (error) {
+       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: fbError.message || "There was a problem with your request.",
+        description: error.message || "There was a problem updating the customer.",
       });
+      return;
     }
+
+    toast({
+      title: "Success!",
+      description: "Customer has been updated.",
+    });
+    onFormSubmit();
+    router.refresh();
   }
 
   return (
@@ -119,7 +122,9 @@ export function EditCustomerForm({ customer, onFormSubmit }: EditCustomerFormPro
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full">Save Changes</Button>
+        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
+        </Button>
       </form>
     </Form>
   );

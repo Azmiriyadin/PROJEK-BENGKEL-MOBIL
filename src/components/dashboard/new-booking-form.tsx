@@ -27,63 +27,65 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { CalendarIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, createSupabaseBrowserClient } from "@/lib/utils";
 import { format } from "date-fns";
-import { useDB } from "@/app/firebase-provider";
 import { useToast } from "@/hooks/use-toast";
 import type { Customer, Vehicle } from "@/lib/types";
 import { useState } from "react";
-import { addDoc, collection, Timestamp } from "firebase/firestore";
+import { useRouter } from "next/navigation";
+
 
 const formSchema = z.object({
-  customerId: z.string().min(1, { message: "Customer is required." }),
-  vehicleId: z.string().min(1, { message: "Vehicle is required." }),
-  serviceType: z.string().min(1, { message: "Service type is required." }),
-  scheduledAt: z.date({ required_error: "A date and time is required." }),
+  customer_id: z.string().uuid({ message: "Customer is required." }),
+  vehicle_id: z.string().uuid({ message: "Vehicle is required." }),
+  service_type: z.string().min(1, { message: "Service type is required." }),
+  scheduled_at: z.date({ required_error: "A date and time is required." }),
 });
 
 type NewBookingFormProps = {
-  customers: Customer[];
-  vehicles: Vehicle[];
+  customers: Pick<Customer, 'id' | 'name'>[];
+  vehicles: (Pick<Vehicle, 'id' | 'make' | 'model' | 'license_plate' | 'customer_id'>)[];
   onFormSubmit: () => void;
 };
 
 export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBookingFormProps) {
-  const db = useDB();
+  const supabase = createSupabaseBrowserClient();
+  const router = useRouter();
   const { toast } = useToast();
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      serviceType: "",
+      service_type: "",
     },
   });
 
-  const customerVehicles = vehicles.filter(v => v.customerId === selectedCustomerId);
+  const customerVehicles = vehicles.filter(v => v.customer_id === selectedCustomerId);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!db) return;
-    try {
-      await addDoc(collection(db, "appointments"), {
-        ...values,
-        scheduledAt: Timestamp.fromDate(values.scheduledAt),
-        status: "Scheduled",
-      });
-      toast({
-        title: "Success!",
-        description: "New booking has been created.",
-      });
-      form.reset();
-      onFormSubmit();
-    } catch (error) {
-      const fbError = error as { message?: string };
-      toast({
+    const { error } = await supabase.from("appointments").insert([{
+      ...values,
+      scheduled_at: values.scheduled_at.toISOString(),
+      status: "Scheduled",
+    }]);
+
+    if (error) {
+       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: fbError.message || "There was a problem with your request.",
+        description: error.message || "There was a problem with your request.",
       });
+      return;
     }
+    
+    toast({
+      title: "Success!",
+      description: "New booking has been created.",
+    });
+    form.reset();
+    onFormSubmit();
+    router.refresh();
   }
 
   return (
@@ -91,14 +93,14 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <FormField
           control={form.control}
-          name="customerId"
+          name="customer_id"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Customer</FormLabel>
               <Select onValueChange={(value) => {
                 field.onChange(value);
                 setSelectedCustomerId(value);
-                form.setValue("vehicleId", ""); // Reset vehicle when customer changes
+                form.setValue("vehicle_id", ""); // Reset vehicle when customer changes
               }} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
@@ -119,7 +121,7 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
         />
         <FormField
           control={form.control}
-          name="vehicleId"
+          name="vehicle_id"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Vehicle</FormLabel>
@@ -127,12 +129,12 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select a vehicle" />
-                  </SelectTrigger>
+                  </Trigger>
                 </FormControl>
                 <SelectContent>
                   {customerVehicles.map((vehicle) => (
                     <SelectItem key={vehicle.id} value={vehicle.id}>
-                      {`${vehicle.make} ${vehicle.model} (${vehicle.licensePlate})`}
+                      {`${vehicle.make} ${vehicle.model} (${vehicle.license_plate})`}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -143,7 +145,7 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
         />
         <FormField
           control={form.control}
-          name="serviceType"
+          name="service_type"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Service Type</FormLabel>
@@ -156,7 +158,7 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
         />
         <FormField
           control={form.control}
-          name="scheduledAt"
+          name="scheduled_at"
           render={({ field }) => (
             <FormItem className="flex flex-col">
               <FormLabel>Date & Time</FormLabel>
@@ -195,7 +197,9 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full">Create Booking</Button>
+        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? 'Saving...' : 'Create Booking'}
+        </Button>
       </form>
     </Form>
   );

@@ -1,30 +1,26 @@
-'use client';
 import type { ReactNode } from 'react';
-import { useAuthContext } from '../firebase-provider';
-import { useRouter } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar';
 import { DashboardNav } from '@/components/dashboard/nav';
 import { Header } from '@/components/dashboard/header';
-import { useEffect } from 'react';
-import { Loader2 } from 'lucide-react';
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuthContext();
-  const router = useRouter();
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  const cookieStore = cookies()
 
-  useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        get(name: string) {
+          return cookieStore.get(name)?.value
+        },
+      },
     }
-  }, [user, loading, router]);
+  )
 
-  if (loading || !user) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
-  }
+  const { data: { user } } = await supabase.auth.getUser()
 
   return (
     <SidebarProvider>
@@ -32,7 +28,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <DashboardNav />
       </Sidebar>
       <SidebarInset className="min-h-screen bg-background">
-        <Header />
+        <Header user={user} />
         <main className="p-4 sm:p-6 lg:p-8">{children}</main>
       </SidebarInset>
     </SidebarProvider>

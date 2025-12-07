@@ -18,8 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Wrench, Loader2 } from 'lucide-react';
 import { useState } from 'react';
-import { useAuth } from '@/app/firebase-provider';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { createSupabaseBrowserClient } from '@/lib/utils';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -27,7 +26,7 @@ const formSchema = z.object({
 });
 
 export default function LoginPage() {
-  const auth = useAuth();
+  const supabase = createSupabaseBrowserClient();
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -42,31 +41,28 @@ export default function LoginPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    if (!auth) {
-        toast({
-            variant: 'destructive',
-            title: 'Login Failed',
-            description: 'Authentication service is not available.',
-        });
-        setIsLoading(false);
-        return;
+    const { error } = await supabase.auth.signInWithPassword({
+      email: values.email,
+      password: values.password,
+    });
+
+    if (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Login Failed',
+        description: error.message,
+      });
+      setIsLoading(false);
+      return;
     }
-    try {
-        await signInWithEmailAndPassword(auth, values.email, values.password);
-        toast({
-            title: 'Login Successful',
-            description: 'Welcome back!',
-        });
-        router.push('/dashboard');
-    } catch (error: any) {
-        toast({
-            variant: 'destructive',
-            title: 'Login Failed',
-            description: error.message,
-        });
-    } finally {
-        setIsLoading(false);
-    }
+
+    toast({
+      title: 'Login Successful',
+      description: 'Welcome back!',
+    });
+    // The middleware will handle the redirect, but we can push it here for faster UX
+    router.push('/dashboard');
+    router.refresh(); // Ensure the layout re-renders with the new session
   }
 
   return (
