@@ -3,7 +3,7 @@
 import { useRef, useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Settings, ImageDown, Trash2, Loader2, Printer, PlusCircle } from 'lucide-react';
+import { Settings, ImageDown, Trash2, Loader2, PlusCircle } from 'lucide-react';
 import type { ServiceAppointmentWithDetails, InventoryItem as TInventoryItem, InvoiceLineItem, InvoiceWithDetails } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
@@ -19,7 +19,6 @@ type InvoicePreviewProps = {
   onInvoiceSaved: () => void;
   isArchived?: boolean;
   archivedInvoice?: Omit<InvoiceWithDetails, 'invoice_items'> & { invoice_items: InvoiceLineItem[] };
-  isPrinting?: boolean; // New prop to control print behavior
 };
 
 const formatRupiah = (amount: number) => {
@@ -30,7 +29,7 @@ const formatRupiah = (amount: number) => {
     }).format(amount);
   };
 
-export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false, archivedInvoice, isPrinting = false }: InvoicePreviewProps) {
+export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false, archivedInvoice }: InvoicePreviewProps) {
   const invoiceRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const supabase = createSupabaseBrowserClient();
@@ -76,8 +75,32 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   }
 
 
-  const handleDownloadAndSave = async () => {
-    if (!invoiceRef.current || !appointment.customers || lineItems.length === 0) {
+  const handleDownloadImage = async () => {
+     if (!invoiceRef.current) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not find invoice content.' });
+        return;
+    }
+    
+    setIsSaving(true);
+    try {
+        const elementToCapture = document.getElementById(invoiceContentId);
+        if (!elementToCapture) throw new Error('Invoice element not found');
+
+        const canvas = await html2canvas(elementToCapture, { scale: 2 });
+        const link = document.createElement('a');
+        link.download = `invoice-${(isArchived ? archivedInvoice?.id : appointment.id).substring(0, 8)}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    } catch(error: any) {
+        toast({ variant: 'destructive', title: 'Download Failed', description: error.message });
+    } finally {
+        setIsSaving(false);
+    }
+  }
+
+
+  const handleSaveAndDownload = async () => {
+    if (lineItems.length === 0) {
       toast({
         variant: 'destructive',
         title: 'Cannot Save Invoice',
@@ -128,22 +151,11 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         .eq('id', appointment.id);
 
         if (appointmentError) {
-            // This is a bit tricky, the invoice is saved but status is not.
-            // For now, we'll just log this error. In a real app, you might want a more robust retry/reconciliation mechanism.
             console.error("Failed to update appointment status, but invoice was created:", appointmentError);
         }
 
         // 4. Generate and download image
-        const elementToCapture = document.getElementById(invoiceContentId);
-        if (elementToCapture) {
-             const canvas = await html2canvas(elementToCapture, { scale: 2 });
-            const link = document.createElement('a');
-            link.download = `invoice-${appointment.id.substring(0,6)}.png`;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-        } else {
-            throw new Error('Could not find the invoice content to capture.');
-        }
+        await handleDownloadImage();
         
         toast({
         title: "Invoice Saved & Downloaded!",
@@ -162,41 +174,13 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         setIsSaving(false);
     }
   };
-  
-  const handlePrint = () => {
-    const printContent = document.getElementById(invoiceContentId);
-    if (printContent) {
-        const printWindow = window.open('', '', 'height=800,width=800');
-        printWindow?.document.write('<html><head><title>Print Invoice</title>');
-        
-        let styles = '';
-        for (const sheet of Array.from(document.styleSheets)) {
-            try {
-                if (sheet.cssRules) {
-                    styles += Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
-                }
-            } catch (e) {
-                console.warn('Could not read CSS rules from cross-origin stylesheet', sheet.href);
-            }
-        }
-        
-        printWindow?.document.write(`<style>${styles}</style></head><body>`);
-        printWindow?.document.write(printContent.innerHTML);
-        printWindow?.document.write('</body></html>');
-        printWindow?.document.close();
-        printWindow?.focus();
-        setTimeout(() => {
-            printWindow?.print();
-        }, 500);
-    }
-  }
 
 
   return (
-    <div className={cn("max-h-[80vh] flex flex-col", isPrinting && "max-h-none")}>
-      <div className="no-print p-4 border-b flex justify-end gap-2">
+    <div className="max-h-[80vh] flex flex-col">
+      <div className="p-4 border-b flex justify-end gap-2">
           {!isArchived && (
-            <Button onClick={handleDownloadAndSave} disabled={lineItems.length === 0 || isSaving}>
+            <Button onClick={handleSaveAndDownload} disabled={lineItems.length === 0 || isSaving}>
                 {isSaving ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
@@ -206,14 +190,18 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             </Button>
           )}
           {isArchived && (
-            <Button onClick={handlePrint}>
-                <Printer className="mr-2 h-4 w-4" />
-                Print / Save PDF
+            <Button onClick={handleDownloadImage} disabled={isSaving}>
+                 {isSaving ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <ImageDown className="mr-2 h-4 w-4" />
+                )}
+                {isSaving ? 'Downloading...' : 'Download as Image'}
             </Button>
           )}
       </div>
 
-      <div className={cn("overflow-y-auto", isPrinting && "overflow-y-visible")}>
+      <div className="overflow-y-auto">
         <div ref={invoiceRef} className="bg-card">
             <div className="p-8" id={invoiceContentId}>
                 <InvoiceContent items={lineItems} />
@@ -238,7 +226,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             </div>
             <div className="text-right">
                 <h2 className="text-3xl font-bold text-muted-foreground tracking-tighter">INVOICE</h2>
-                <p className="text-xs text-muted-foreground">#INV-{(isArchived ? archivedInvoice?.id : appointment.id).substring(0, 8).toUpperCase()}</p>
+                <p className="text-xs text-muted-foreground">#INV-{(isArchived && archivedInvoice ? archivedInvoice.id : appointment.id).substring(0, 8).toUpperCase()}</p>
             </div>
         </header>
 
@@ -269,7 +257,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         </div>
 
         {!isArchived && (
-          <div className="no-print my-6">
+          <div className="my-6">
             <AddInvoiceItemDialog onAddItem={handleAddLineItem} inventory={inventory}>
               <Button variant="outline" size="sm" disabled={isSaving}>
                 <PlusCircle className="mr-2 h-4 w-4" />
@@ -287,13 +275,13 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                         <th className="p-3 w-16 text-center font-semibold">Qty</th>
                         <th className="p-3 w-32 text-right font-semibold">Unit Price</th>
                         <th className="p-3 w-32 text-right font-semibold rounded-r-lg">Total</th>
-                        {!isArchived && !isPrinting && <th className="p-3 w-12 text-right font-semibold no-print"></th>}
+                        {!isArchived && <th className="p-3 w-12 text-right font-semibold"></th>}
                     </tr>
                 </thead>
                 <tbody>
                     {items.length === 0 && (
                     <tr>
-                        <td colSpan={isArchived || isPrinting ? 4 : 5} className="p-8 text-center text-muted-foreground">
+                        <td colSpan={isArchived ? 4 : 5} className="p-8 text-center text-muted-foreground">
                         No items added to this invoice.
                         </td>
                     </tr>
@@ -304,8 +292,8 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                         <td className="p-3 text-center">{item.quantity}</td>
                         <td className="p-3 text-right">{formatRupiah(item.price)}</td>
                         <td className="p-3 text-right font-medium">{formatRupiah(item.price * item.quantity)}</td>
-                        {!isArchived && !isPrinting && (
-                        <td className='p-3 text-right no-print'>
+                        {!isArchived && (
+                        <td className='p-3 text-right'>
                             <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id!)} disabled={isSaving}>
                             <Trash2 className='h-4 w-4 text-destructive' />
                             </Button>

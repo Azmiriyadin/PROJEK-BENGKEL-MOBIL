@@ -8,57 +8,25 @@ import { InvoicePreview } from './invoice-preview';
 import { useMounted } from '@/hooks/use-mounted';
 import { useToast } from '@/hooks/use-toast';
 import { createSupabaseBrowserClient } from '@/lib/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export function HistoryActions({ invoice: initialInvoice }: { invoice: Omit<InvoiceWithDetails, 'invoice_items'> }) {
-  const [isPreparing, setIsPreparing] = useState(false);
-  const [isPrinting, setIsPrinting] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [invoiceWithItems, setInvoiceWithItems] = useState<InvoiceWithDetails | null>(null);
   const isMounted = useMounted();
-  const printTriggered = useRef(false);
   const supabase = createSupabaseBrowserClient();
   const { toast } = useToast();
-
-  useEffect(() => {
-    if (isPrinting && !printTriggered.current && invoiceWithItems) {
-      printTriggered.current = true;
-      
-      setTimeout(() => {
-        window.print();
-        
-        // Use a timeout as a fallback to reset state, as onafterprint can be unreliable.
-        setTimeout(() => {
-          setIsPrinting(false);
-          printTriggered.current = false;
-        }, 1000); 
-      }, 500);
-
-       window.onafterprint = () => {
-        setIsPrinting(false);
-        printTriggered.current = false;
-        window.onafterprint = null; // Clean up the event handler
-      };
-    }
-  }, [isPrinting, invoiceWithItems]);
   
-
-  if (!isMounted) {
-    return (
-      <Button variant="ghost" size="sm" disabled>
-        <Download className="mr-2 h-4 w-4" />
-        Download PDF
-      </Button>
-    );
-  }
-
-  const appointment = initialInvoice.appointments;
-
-  if (!appointment) {
-     return <span className="text-xs text-destructive">Error: App data missing.</span>;
-  }
-  
-  const handleDownloadClick = async () => {
-    setIsPreparing(true);
-    setInvoiceWithItems(null);
+  const handleOpenDialog = async () => {
+    setIsOpen(true);
+    setIsLoading(true);
     
     // Fetch invoice items on demand
     const { data: items, error } = await supabase
@@ -72,7 +40,8 @@ export function HistoryActions({ invoice: initialInvoice }: { invoice: Omit<Invo
         title: 'Failed to fetch invoice details',
         description: error.message || `Could not find invoice items for invoice ID ${initialInvoice.id}.`,
       });
-      setIsPreparing(false);
+      setIsLoading(false);
+      setIsOpen(false);
       return;
     }
 
@@ -80,35 +49,58 @@ export function HistoryActions({ invoice: initialInvoice }: { invoice: Omit<Invo
       ...initialInvoice,
       invoice_items: items || []
     });
+    setIsLoading(false);
+  }
 
-    setIsPreparing(false);
-    setIsPrinting(true);
+  if (!isMounted) {
+    return (
+      <Button variant="ghost" size="sm" disabled>
+        <Download className="mr-2 h-4 w-4" />
+        View Invoice
+      </Button>
+    );
+  }
+
+  const appointment = initialInvoice.appointments;
+
+  if (!appointment) {
+     return <span className="text-xs text-destructive">Error: App data missing.</span>;
   }
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={handleDownloadClick} disabled={isPreparing}>
-        {isPreparing ? (
+      <Button variant="ghost" size="sm" onClick={handleOpenDialog} disabled={isLoading}>
+        {isLoading ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
           <Download className="mr-2 h-4 w-4" />
         )}
-        Download PDF
+        View Invoice
       </Button>
       
-      {isPrinting && invoiceWithItems && (
-         <div className="print-area">
-             <div className="print-content">
-                <InvoicePreview 
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+         <DialogContent className="max-w-4xl">
+            <DialogHeader>
+                <DialogTitle>Invoice Preview</DialogTitle>
+                <DialogDescription>
+                    This is an archived invoice. You can download it as an image.
+                </DialogDescription>
+            </DialogHeader>
+            {isLoading && (
+                <div className="flex items-center justify-center h-96">
+                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+            )}
+            {!isLoading && invoiceWithItems && (
+                 <InvoicePreview 
                     appointment={appointment} 
-                    onInvoiceSaved={() => {}} // Not needed here
+                    onInvoiceSaved={() => setIsOpen(false)}
                     isArchived={true}
                     archivedInvoice={invoiceWithItems}
-                    isPrinting={isPrinting}
                 />
-             </div>
-        </div>
-      )}
+            )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
