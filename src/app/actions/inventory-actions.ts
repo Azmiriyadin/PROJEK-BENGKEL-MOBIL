@@ -161,12 +161,19 @@ export async function addDummyInventory() {
       { name: 'WD-40 / Penetrating Oil (Can)', sku: 'LUBE-PENETRATING-CAN', quantity: 40, price: 8.00, supplier: 'LubriCorp', low_stock_threshold: 20 },
   ];
 
-  const { data, error } = await supabase.from('inventory').insert(dummyData).select();
+  // Use upsert to prevent duplicates based on the 'sku' column
+  const { data, error } = await supabase.from('inventory').upsert(dummyData, { onConflict: 'sku' }).select();
 
   if (error) {
+    console.error('Error adding dummy inventory:', error);
     return { error: `Failed to add dummy data: ${error.message}` };
   }
 
   revalidatePath('/dashboard/inventory');
-  return { success: true, count: data.length };
+  
+  if (data.length === 0) {
+      return { success: true, count: 0, message: "Inventory is already up to date." };
+  }
+
+  return { success: true, count: data.length, message: `${data.length} new inventory items have been added.` };
 }

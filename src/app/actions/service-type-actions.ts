@@ -66,9 +66,8 @@ export async function addDummyServiceTypes() {
     { name: 'Headlight Restoration', description: 'Memoles mika lampu yang kusam atau menguning agar kembali bening.', price: 300.00 },
   ];
 
-  // Use upsert to avoid errors if the data already exists
+  // Use upsert to avoid errors if the data already exists, based on the 'name' column constraint.
   const { data, error } = await supabase.from('service_types').upsert(dummyData, { onConflict: 'name' }).select();
-
 
   if (error) {
     console.error('Error adding dummy service types:', error);
@@ -76,5 +75,10 @@ export async function addDummyServiceTypes() {
   }
 
   revalidatePath('/dashboard/services');
-  return { success: true, count: data.length };
+  
+  if (data.length === 0) {
+      return { success: true, count: 0, message: "Service types are already up to date." };
+  }
+
+  return { success: true, count: data.length, message: `${data.length} new service types have been added.` };
 }

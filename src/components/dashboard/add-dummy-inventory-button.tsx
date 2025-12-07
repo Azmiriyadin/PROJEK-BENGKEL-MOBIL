@@ -23,8 +23,8 @@ export function AddDummyInventoryButton() {
       });
     } else {
       toast({
-        title: 'Success!',
-        description: `${result.count} dummy inventory items have been added.`,
+        title: result.count === 0 ? 'Up to Date' : 'Success!',
+        description: result.message,
       });
     }
   };
@@ -32,7 +32,7 @@ export function AddDummyInventoryButton() {
   return (
     <Button onClick={handleClick} disabled={isLoading} variant="outline">
       <PackagePlus className="mr-2 h-4 w-4" />
-      {isLoading ? 'Adding...' : 'Add Dummy Inventory'}
+      {isLoading ? 'Analyzing & Adding...' : 'Add Dummy Inventory'}
     </Button>
   );
 }

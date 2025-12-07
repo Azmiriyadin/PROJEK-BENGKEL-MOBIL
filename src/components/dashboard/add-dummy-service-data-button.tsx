@@ -22,9 +22,9 @@ export function AddDummyServiceDataButton() {
         description: result.error,
       });
     } else {
-      toast({
-        title: 'Success!',
-        description: `${result.count} dummy services have been added.`,
+       toast({
+        title: result.count === 0 ? 'Up to Date' : 'Success!',
+        description: result.message,
       });
     }
   };
@@ -32,7 +32,7 @@ export function AddDummyServiceDataButton() {
   return (
     <Button onClick={handleClick} disabled={isLoading} variant="outline">
       <Bot className="mr-2 h-4 w-4" />
-      {isLoading ? 'Adding...' : 'Add Dummy Data'}
+      {isLoading ? 'Analyzing & Adding...' : 'Add Dummy Data'}
     </Button>
   );
 }
