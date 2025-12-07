@@ -9,7 +9,7 @@ import { useMounted } from '@/hooks/use-mounted';
 import { useToast } from '@/hooks/use-toast';
 import { createSupabaseBrowserClient } from '@/lib/utils';
 
-export function HistoryActions({ invoice: initialInvoice }: { invoice: InvoiceWithDetails }) {
+export function HistoryActions({ invoice: initialInvoice }: { invoice: Omit<InvoiceWithDetails, 'invoice_items'> }) {
   const [isPreparing, setIsPreparing] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [invoiceWithItems, setInvoiceWithItems] = useState<InvoiceWithDetails | null>(null);
@@ -21,15 +21,15 @@ export function HistoryActions({ invoice: initialInvoice }: { invoice: InvoiceWi
   useEffect(() => {
     if (isPrinting && !printTriggered.current && invoiceWithItems) {
       printTriggered.current = true;
-      // Give the content a moment to render before printing
+      
       setTimeout(() => {
         window.print();
-        // The onafterprint event is not consistently reliable,
-        // so we'll use a timeout as a fallback to close the dialog.
+        
+        // Use a timeout as a fallback to reset state, as onafterprint can be unreliable.
         setTimeout(() => {
           setIsPrinting(false);
           printTriggered.current = false;
-        }, 1000); // 1 second delay
+        }, 1000); 
       }, 500);
 
        window.onafterprint = () => {
@@ -58,6 +58,7 @@ export function HistoryActions({ invoice: initialInvoice }: { invoice: InvoiceWi
   
   const handleDownloadClick = async () => {
     setIsPreparing(true);
+    setInvoiceWithItems(null);
     
     // Fetch invoice items on demand
     const { data: items, error } = await supabase
@@ -69,7 +70,7 @@ export function HistoryActions({ invoice: initialInvoice }: { invoice: InvoiceWi
       toast({
         variant: 'destructive',
         title: 'Failed to fetch invoice details',
-        description: error.message,
+        description: error.message || `Could not find invoice items for invoice ID ${initialInvoice.id}.`,
       });
       setIsPreparing(false);
       return;
@@ -100,7 +101,7 @@ export function HistoryActions({ invoice: initialInvoice }: { invoice: InvoiceWi
              <div className="print-content">
                 <InvoicePreview 
                     appointment={appointment} 
-                    onInvoiceSaved={() => {}}
+                    onInvoiceSaved={() => {}} // Not needed here
                     isArchived={true}
                     archivedInvoice={invoiceWithItems}
                     isPrinting={isPrinting}
