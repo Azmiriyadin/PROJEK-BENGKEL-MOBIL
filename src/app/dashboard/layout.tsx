@@ -35,7 +35,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <Sidebar>
         <DashboardNav />
       </Sidebar>
-      <SidebarInset className="min-h-screen bg-background">
+      <SidebarInset>
         <Header user={user} />
         <main className="p-4 sm:p-6 lg:p-8">{children}</main>
       </SidebarInset>

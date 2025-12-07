@@ -37,14 +37,12 @@ export function Header({ user }: { user: User | null }) {
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
-      {isMobile && (
-        <SidebarTrigger asChild>
-          <Button variant="ghost" size="icon" className="md:hidden">
-            <Menu className="size-5" />
-            <span className="sr-only">Toggle Sidebar</span>
-          </Button>
-        </SidebarTrigger>
-      )}
+      <SidebarTrigger asChild className="md:hidden">
+        <Button variant="ghost" size="icon">
+          <Menu className="size-5" />
+          <span className="sr-only">Toggle Sidebar</span>
+        </Button>
+      </SidebarTrigger>
       <div className="flex-1" />
       {isMounted ? (
         <DropdownMenu>
