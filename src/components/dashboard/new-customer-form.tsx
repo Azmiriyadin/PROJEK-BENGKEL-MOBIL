@@ -42,10 +42,7 @@ export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      await addDoc(collection(db, "customers"), {
-        ...values,
-        vehicleIds: [],
-      });
+      await addDoc(collection(db, "customers"), values);
       toast({
         title: "Success!",
         description: "New customer has been added.",
