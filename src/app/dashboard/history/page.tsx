@@ -1,5 +1,6 @@
-'use client';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { createServerClient } from '@supabase/ssr';
+import { cookies } from 'next/headers';
 import { PageHeader } from "@/components/page-header";
 import {
   Table,
@@ -17,12 +18,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { format } from "date-fns";
-import type { InvoiceWithDetails, Invoice, InvoiceLineItem } from '@/lib/types';
+import type { InvoiceWithDetails } from '@/lib/types';
 import { HistoryActions } from '@/components/dashboard/history-actions';
-import { createSupabaseBrowserClient } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
 
-async function getInvoices(supabase: ReturnType<typeof createSupabaseBrowserClient>): Promise<InvoiceWithDetails[]> {
+async function getInvoices(supabase: ReturnType<typeof createServerClient>): Promise<InvoiceWithDetails[]> {
     // Step 1: Fetch invoices with nested customer and appointment data.
     const { data: invoices, error: invoicesError } = await supabase
         .from('invoices')
@@ -89,21 +88,28 @@ const formatRupiah = (amount: number) => {
 };
 
 
-export default function HistoryPage() {
-    const [invoices, setInvoices] = useState<InvoiceWithDetails[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+export default async function HistoryPage() {
+    const cookieStore = cookies()
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-    useEffect(() => {
-        const supabase = createSupabaseBrowserClient();
-        const fetchInvoices = async () => {
-            setIsLoading(true);
-            const data = await getInvoices(supabase);
-            setInvoices(data);
-            setIsLoading(false);
-        };
-        fetchInvoices();
-    }, []);
+    if (!supabaseUrl || !supabaseKey) {
+        return <div className='p-4'>Supabase credentials are not configured.</div>
+    }
 
+    const supabase = createServerClient(
+        supabaseUrl,
+        supabaseKey,
+        {
+          cookies: {
+            get(name: string) {
+              return cookieStore.get(name)?.value
+            },
+          },
+        }
+    )
+
+    const invoices = await getInvoices(supabase);
 
     return (
         <>
@@ -127,18 +133,7 @@ export default function HistoryPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                             {isLoading && (
-                                Array.from({ length: 5 }).map((_, i) => (
-                                    <TableRow key={i}>
-                                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                                        <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                                        <TableCell className="text-right"><Skeleton className="h-4 w-28 ml-auto" /></TableCell>
-                                        <TableCell className="text-right"><Skeleton className="h-8 w-24 ml-auto" /></TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                            {!isLoading && invoices.map((invoice) => (
+                            {invoices.map((invoice) => (
                                 <TableRow key={invoice.id}>
                                     <TableCell className="font-mono text-xs">#INV-{invoice.id.substring(0,8).toUpperCase()}</TableCell>
                                     <TableCell className="font-medium">{invoice.customers?.name || 'Unknown'}</TableCell>
@@ -149,7 +144,7 @@ export default function HistoryPage() {
                                     </TableCell>
                                 </TableRow>
                             ))}
-                            {!isLoading && invoices.length === 0 && (
+                            {invoices.length === 0 && (
                                 <TableRow>
                                     <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                                         No invoices have been generated yet.
