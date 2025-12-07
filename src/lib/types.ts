@@ -46,3 +46,8 @@ export type Invoice = {
   paidAt?: Date;
   status: 'Draft' | 'Sent' | 'Paid' | 'Overdue';
 };
+
+export type ServiceAppointmentWithDetails = ServiceAppointment & {
+    customer: Customer | undefined;
+    vehicle: Vehicle | undefined;
+}

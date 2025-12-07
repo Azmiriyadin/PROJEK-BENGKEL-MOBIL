@@ -20,6 +20,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -29,9 +36,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { InventorySuggestion } from "@/components/dashboard/inventory-suggestion";
 import type { InventoryItem } from '@/lib/types';
+import { NewInventoryItemForm } from '@/components/dashboard/new-inventory-item-form';
 
 export default function InventoryPage() {
     const [inventory, setInventory] = useState<InventoryItem[]>([]);
+    const [isFormOpen, setIsFormOpen] = useState(false);
 
     useEffect(() => {
         const q = query(collection(db, "inventory"));
@@ -49,10 +58,20 @@ export default function InventoryPage() {
     return (
         <>
             <PageHeader title="Inventory" description="Manage your spare parts and supplies.">
-                <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Item
-                </Button>
+                <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add Item
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                            <DialogTitle>Add New Inventory Item</DialogTitle>
+                        </DialogHeader>
+                        <NewInventoryItemForm onFormSubmit={() => setIsFormOpen(false)} />
+                    </DialogContent>
+                </Dialog>
             </PageHeader>
             <div className="grid gap-8">
                 <InventorySuggestion />
@@ -73,6 +92,13 @@ export default function InventoryPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
+                                {inventory.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="h-24 text-center">
+                                            No inventory items found.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
                                 {inventory.map((item) => (
                                     <TableRow key={item.id}>
                                         <TableCell className="font-medium">

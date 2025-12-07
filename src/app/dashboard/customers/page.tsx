@@ -20,6 +20,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -27,9 +34,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Customer } from '@/lib/types';
+import { NewCustomerForm } from '@/components/dashboard/new-customer-form';
 
 export default function CustomersPage() {
     const [customers, setCustomers] = useState<Customer[]>([]);
+    const [isFormOpen, setIsFormOpen] = useState(false);
 
     useEffect(() => {
         const q = query(collection(db, "customers"));
@@ -47,10 +56,20 @@ export default function CustomersPage() {
     return (
         <>
             <PageHeader title="Customers" description="Manage your customer profiles.">
-                <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Customer
-                </Button>
+                <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add Customer
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                            <DialogTitle>Add New Customer</DialogTitle>
+                        </DialogHeader>
+                        <NewCustomerForm onFormSubmit={() => setIsFormOpen(false)} />
+                    </DialogContent>
+                </Dialog>
             </PageHeader>
             <Card>
                 <CardHeader>
@@ -68,6 +87,13 @@ export default function CustomersPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
+                            {customers.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="h-24 text-center">
+                                        No customers found.
+                                    </TableCell>
+                                </TableRow>
+                            )}
                             {customers.map((customer) => (
                                 <TableRow key={customer.id}>
                                     <TableCell className="font-medium">{customer.name}</TableCell>

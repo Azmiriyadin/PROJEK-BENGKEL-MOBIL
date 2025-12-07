@@ -19,69 +19,94 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
-import type { ServiceAppointment, Customer, Vehicle } from '@/lib/types';
+import type { ServiceAppointment, Customer, Vehicle, ServiceAppointmentWithDetails } from '@/lib/types';
+import { NewBookingForm } from '@/components/dashboard/new-booking-form';
+
 
 export default function BookingsPage() {
-    const [appointments, setAppointments] = useState<ServiceAppointment[]>([]);
+    const [appointments, setAppointments] = useState<ServiceAppointmentWithDetails[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+    const [isFormOpen, setIsFormOpen] = useState(false);
 
     useEffect(() => {
-        const q = query(collection(db, "appointments"));
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
-            const appointmentsData: ServiceAppointment[] = [];
-            querySnapshot.forEach((doc) => {
-                const data = doc.data();
-                appointmentsData.push({ 
-                    id: doc.id, 
-                    ...data,
-                    scheduledAt: data.scheduledAt.toDate()
-                } as ServiceAppointment);
-            });
-            setAppointments(appointmentsData);
-        });
-        return () => unsubscribe();
-    }, []);
-
-    useEffect(() => {
-        const q = query(collection(db, "customers"));
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const qCustomers = query(collection(db, "customers"));
+        const unsubCustomers = onSnapshot(qCustomers, (querySnapshot) => {
             const customersData: Customer[] = [];
             querySnapshot.forEach((doc) => {
                 customersData.push({ id: doc.id, ...doc.data() } as Customer);
             });
             setCustomers(customersData);
         });
-        return () => unsubscribe();
-    }, []);
 
-    useEffect(() => {
-        const q = query(collection(db, "vehicles"));
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const qVehicles = query(collection(db, "vehicles"));
+        const unsubVehicles = onSnapshot(qVehicles, (querySnapshot) => {
             const vehiclesData: Vehicle[] = [];
             querySnapshot.forEach((doc) => {
                 vehiclesData.push({ id: doc.id, ...doc.data() } as Vehicle);
             });
             setVehicles(vehiclesData);
         });
-        return () => unsubscribe();
+
+        return () => {
+            unsubCustomers();
+            unsubVehicles();
+        };
     }, []);
 
-    const getCustomerName = (customerId: string) => customers.find(c => c.id === customerId)?.name || 'Unknown';
-    const getVehicleDesc = (vehicleId: string) => {
-        const v = vehicles.find(v => v.id === vehicleId);
-        return v ? `${v.make} ${v.model}` : 'Unknown Vehicle';
-    }
+    useEffect(() => {
+        if (customers.length === 0 || vehicles.length === 0) return;
+
+        const qAppointments = query(collection(db, "appointments"));
+        const unsubAppointments = onSnapshot(qAppointments, (querySnapshot) => {
+            const appointmentsData: ServiceAppointmentWithDetails[] = [];
+            querySnapshot.forEach((doc) => {
+                const data = doc.data();
+                const appointment = {
+                    id: doc.id,
+                    ...data,
+                    scheduledAt: data.scheduledAt.toDate()
+                } as ServiceAppointment;
+
+                appointmentsData.push({
+                    ...appointment,
+                    customer: customers.find(c => c.id === appointment.customerId),
+                    vehicle: vehicles.find(v => v.id === appointment.vehicleId)
+                });
+            });
+            setAppointments(appointmentsData.sort((a, b) => b.scheduledAt.getTime() - a.scheduledAt.getTime()));
+        });
+
+        return () => unsubAppointments();
+    }, [customers, vehicles]);
+
 
     return (
         <>
             <PageHeader title="Service Bookings" description="Manage all your service appointments.">
-                <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    New Booking
-                </Button>
+                 <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            New Booking
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                            <DialogTitle>Create New Booking</DialogTitle>
+                        </DialogHeader>
+                        <NewBookingForm customers={customers} vehicles={vehicles} onFormSubmit={() => setIsFormOpen(false)} />
+                    </DialogContent>
+                </Dialog>
             </PageHeader>
             <Card>
                 <CardHeader>
@@ -99,10 +124,17 @@ export default function BookingsPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
+                             {appointments.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="h-24 text-center">
+                                        No appointments found.
+                                    </TableCell>
+                                </TableRow>
+                            )}
                             {appointments.map((appointment) => (
                                 <TableRow key={appointment.id}>
-                                    <TableCell className="font-medium">{getCustomerName(appointment.customerId)}</TableCell>
-                                    <TableCell>{getVehicleDesc(appointment.vehicleId)}</TableCell>
+                                    <TableCell className="font-medium">{appointment.customer?.name || 'Unknown'}</TableCell>
+                                    <TableCell>{appointment.vehicle ? `${appointment.vehicle.make} ${appointment.vehicle.model}` : 'Unknown'}</TableCell>
                                     <TableCell>{appointment.serviceType}</TableCell>
                                     <TableCell>{format(appointment.scheduledAt, "PPP p")}</TableCell>
                                     <TableCell>
