@@ -13,15 +13,13 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseKey) {
-    // This should not happen if .env is set up correctly, but it's a good safeguard.
     console.error("Supabase credentials are not set on the server.");
-    // Potentially redirect to an error page or show a message.
-    // For now, we'll let it fail gracefully on the getUser call.
+    return redirect('/login?error=supabase_not_configured');
   }
 
   const supabase = createServerClient(
-    supabaseUrl!,
-    supabaseKey!,
+    supabaseUrl,
+    supabaseKey,
     {
       cookies: {
         get(name: string) {

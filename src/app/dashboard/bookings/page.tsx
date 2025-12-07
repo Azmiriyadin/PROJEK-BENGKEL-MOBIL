@@ -45,7 +45,7 @@ export default async function BookingsPage() {
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
     if (!supabaseUrl || !supabaseKey) {
-        return <p>Supabase credentials are not configured.</p>
+        return <div className='p-4'>Supabase credentials are not configured.</div>
     }
 
     const supabase = createServerClient(
