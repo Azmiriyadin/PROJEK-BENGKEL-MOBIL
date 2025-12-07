@@ -68,12 +68,13 @@ export default async function CustomersPage() {
 
     return (
         <>
-            <PageHeader title="Customers & Vehicles" description="Manage customer profiles and their vehicles.">
-                <div className='flex gap-2'>
-                    <AddVehicleDialog customers={customers} />
-                    <AddCustomerDialog />
-                </div>
-            </PageHeader>
+            <PageHeader title="Customers & Vehicles" description="Manage customer profiles and their vehicles." />
+
+            <div className="mb-8 flex gap-2">
+                <AddCustomerDialog />
+                <AddVehicleDialog customers={customers} />
+            </div>
+
             <Card>
                 <CardHeader>
                     <CardTitle>Customer List</CardTitle>
