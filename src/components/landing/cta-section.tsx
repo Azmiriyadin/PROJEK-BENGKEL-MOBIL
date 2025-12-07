@@ -7,15 +7,15 @@ export function CtaSection() {
       <div className="container grid items-center justify-center gap-4 px-4 text-center md:px-6">
         <div className="space-y-3">
           <h2 className="text-3xl font-bold tracking-tighter md:text-4xl/tight font-headline">
-            Siap untuk Melakukan Servis Mobil Anda?
+            Ready for a Flawless Drive?
           </h2>
-          <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-            Jangan tunggu masalah kecil menjadi besar. Jadwalkan servis Anda secara online hari ini. Cepat, mudah, dan praktis.
+          <p className="mx-auto max-w-[600px] text-gray-400 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+            Mobil Anda layak mendapatkan yang terbaik. Pesan jadwal servis Anda di Gaspol Garage dan rasakan perbedaannya.
           </p>
         </div>
         <div className="mx-auto w-full max-w-sm space-y-2">
-          <Button asChild size="lg" className="w-full">
-            <Link href="/dashboard/bookings">Booking Servis</Link>
+           <Button asChild size="lg" className="w-full text-lg p-7 font-bold text-white bg-gradient-to-r from-red-500 via-blue-500 to-green-500 animate-rgb-background-flow hover:opacity-90 transition-opacity">
+            <Link href="/dashboard/bookings">BOOK YOUR SERVICE NOW</Link>
           </Button>
         </div>
       </div>

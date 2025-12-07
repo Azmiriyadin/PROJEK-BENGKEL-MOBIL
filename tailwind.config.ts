@@ -95,11 +95,32 @@ export default {
             height: '0',
           },
         },
+         'rgb-glow': {
+          '0%': { 'box-shadow': '0 0 5px #f00, 0 0 10px #f00, 0 0 15px #f00' },
+          '33%': { 'box-shadow': '0 0 5px #0f0, 0 0 10px #0f0, 0 0 15px #0f0' },
+          '66%': { 'box-shadow': '0 0 5px #00f, 0- 0 10px #00f, 0 0 15px #00f' },
+          '100%': { 'box-shadow': '0 0 5px #f00, 0 0 10px #f00, 0 0 15px #f00' },
+        },
+        'rgb-background-flow': {
+          '0%': { 'background-position': '0% 50%' },
+          '50%': { 'background-position': '100% 50%' },
+          '100%': { 'background-position': '0% 50%' },
+        },
+        'spin-slow': {
+          'from': { transform: 'rotate(0deg)' },
+          'to': { transform: 'rotate(360deg)' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'rgb-glow': 'rgb-glow 4s linear infinite',
+        'rgb-background-flow': 'rgb-background-flow 5s ease infinite',
+        'spin-slow': 'spin-slow 3s linear infinite',
       },
+      backgroundSize: {
+        '400%': '400% 400%',
+      }
     },
   },
   plugins: [require('tailwindcss-animate')],
