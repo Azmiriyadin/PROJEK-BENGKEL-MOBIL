@@ -307,15 +307,19 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         
         <div className="flex justify-end mb-8">
             <div className="w-full max-w-sm space-y-2">
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span className="font-medium">{formatRupiah(subtotal)}</span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">PPN (11%)</span>
-                    <span className="font-medium">{formatRupiah(tax)}</span>
-                </div>
-                <Separator className="my-2" />
+                {items.length > 0 && (
+                    <>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Subtotal</span>
+                            <span className="font-medium">{formatRupiah(subtotal)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">PPN (11%)</span>
+                            <span className="font-medium">{formatRupiah(tax)}</span>
+                        </div>
+                        <Separator className="my-2" />
+                    </>
+                )}
                 <div className="flex justify-between items-center text-lg font-bold text-primary">
                     <span>Total Amount</span>
                     <span>{formatRupiah(total)}</span>
