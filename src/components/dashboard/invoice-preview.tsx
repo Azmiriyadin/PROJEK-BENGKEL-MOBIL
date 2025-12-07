@@ -3,7 +3,7 @@
 import { useRef, useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Settings, ImageDown, PlusCircle, Trash2, Loader2 } from 'lucide-react';
+import { Settings, ImageDown, PlusCircle, Trash2, Loader2, Printer } from 'lucide-react';
 import type { ServiceAppointmentWithDetails, InventoryItem as TInventoryItem } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { createSupabaseBrowserClient } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { AddInvoiceItemDialog } from './add-invoice-item-dialog';
+import { ScrollArea } from '../ui/scroll-area';
 
 type InvoiceLineItem = {
   id: string; // Can be inventory item id or a generated one for custom items
@@ -42,10 +43,6 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
   const [inventory, setInventory] = useState<TInventoryItem[]>([]);
   
-  // A unique ID for the printable content area
-  const invoiceContentId = `invoice-content-scroll-${appointment.id}`;
-
-  // Fetch inventory items on mount
   useEffect(() => {
     const fetchInventory = async () => {
       const { data } = await supabase.from('inventory').select('*');
@@ -89,7 +86,6 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
     setIsSaving(true);
 
     try {
-        // 1. Save invoice to database
         const { data: invoice, error: invoiceError } = await supabase
         .from('invoices')
         .insert({
@@ -105,7 +101,6 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             throw new Error(`Could not save the invoice: ${invoiceError.message}`);
         }
 
-        // 2. Update appointment status
         const { error: appointmentError } = await supabase
         .from('appointments')
         .update({ status: 'Invoiced' })
@@ -115,14 +110,9 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             throw new Error(`Could not update appointment status: ${appointmentError.message}`);
         }
 
-        // 3. Generate and download image
-        const elementToCapture = document.getElementById(invoiceContentId);
+        const elementToCapture = invoiceRef.current;
         if (elementToCapture) {
-             const canvas = await html2canvas(elementToCapture, { 
-                scale: 2,
-                // Ensure it captures the full scroll height, not just the visible part
-                windowHeight: elementToCapture.scrollHeight 
-            });
+             const canvas = await html2canvas(elementToCapture, { scale: 2 });
             const link = document.createElement('a');
             link.download = `invoice-${appointment.id.substring(0,6)}.png`;
             link.href = canvas.toDataURL('image/png');
@@ -136,8 +126,8 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         description: "The transaction has been moved to History.",
         });
 
-        onInvoiceSaved(); // Close the dialog
-        router.refresh(); // Refresh data on invoices & history page
+        onInvoiceSaved();
+        router.refresh();
     } catch (error: any) {
         toast({
             variant: 'destructive',
@@ -154,141 +144,170 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
     <>
       <div className="no-print mb-4 flex justify-end gap-2">
           {!isArchived && (
-            <Button onClick={handleDownloadAndSave} disabled={lineItems.length === 0 || isSaving}>
-                {isSaving ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                    <ImageDown className="mr-2 h-4 w-4" />
-                )}
-                {isSaving ? 'Saving...' : 'Save & Download Image'}
+            <>
+            <AddInvoiceItemDialog onAddItem={handleAddLineItem} inventory={inventory}>
+              <Button variant="outline" size="sm" disabled={isSaving}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Service / Item
+              </Button>
+            </AddInvoiceItemDialog>
+            <Button size="sm" onClick={handleDownloadAndSave} disabled={lineItems.length === 0 || isSaving}>
+                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageDown className="mr-2 h-4 w-4" />}
+                {isSaving ? 'Saving...' : 'Save & Download'}
             </Button>
+            </>
           )}
           {isArchived && (
-            <Button onClick={() => window.print()}>
+            <Button size="sm" onClick={() => window.print()}>
+                <Printer className="mr-2 h-4 w-4" />
                 Print / Save PDF
             </Button>
           )}
       </div>
 
-      <div ref={invoiceRef} className="bg-card print-area" id={invoiceContentId}>
-         <div className="print-content">
-            <InvoiceContent />
-         </div>
+      {/* This ScrollArea is for VIEWING the invoice in the dialog */}
+      <ScrollArea className="h-full">
+         <InvoiceContent 
+            ref={invoiceRef}
+            appointment={appointment}
+            lineItems={lineItems}
+            onRemoveLineItem={handleRemoveLineItem}
+            subtotal={subtotal}
+            tax={tax}
+            total={total}
+            isArchived={isArchived}
+            isSaving={isSaving}
+         />
+      </ScrollArea>
+      
+       {/* This div is HIDDEN but used for printing */}
+      <div className="print-area">
+        <InvoiceContent 
+            appointment={appointment}
+            lineItems={lineItems}
+            onRemoveLineItem={handleRemoveLineItem}
+            subtotal={subtotal}
+            tax={tax}
+            total={total}
+            isArchived={true}
+            isSaving={true}
+        />
       </div>
     </>
   );
-
-  function InvoiceContent() {
-    return (
-      <>
-        <header className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-3">
-                <div className="bg-primary text-primary-foreground p-3 rounded-lg">
-                    <Settings className="h-8 w-8" />
-                </div>
-                <div>
-                    <h1 className="text-3xl font-bold font-headline text-primary">Gaspol Garage</h1>
-                    <p className="text-muted-foreground">123 Auto Street, Car City, 12345</p>
-                </div>
-            </div>
-            <div className="text-right">
-                <h2 className="text-4xl font-bold text-muted-foreground tracking-tighter">INVOICE</h2>
-                <p className="text-sm">#INV-{appointment.id.substring(0, 8)}</p>
-            </div>
-        </header>
-
-        <div className="grid grid-cols-2 gap-8 mb-8">
-            <div>
-                <h3 className="font-semibold mb-2">Billed To:</h3>
-                <p className="font-medium text-lg">{appointment.customers?.name}</p>
-                <p className="text-muted-foreground">{appointment.customers?.address}</p>
-                <p className="text-muted-foreground">{appointment.customers?.email}</p>
-            </div>
-            <div className="text-right">
-                <h3 className="font-semibold mb-1">Invoice Date: <span className="font-normal">{format(new Date(), 'PPP')}</span></h3>
-                <h3 className="font-semibold">Service Date: <span className="font-normal">{format(new Date(appointment.scheduled_at), 'PPP')}</span></h3>
-            </div>
-        </div>
-
-        <div className="mb-8">
-            <h3 className="font-semibold mb-2">Vehicle Information:</h3>
-            <p className="text-muted-foreground">
-                {appointment.vehicles?.year} {appointment.vehicles?.make} {appointment.vehicles?.model} - {appointment.vehicles?.license_plate}
-            </p>
-        </div>
-
-        {!isArchived && (
-          <div className="no-print my-6">
-            <AddInvoiceItemDialog onAddItem={handleAddLineItem} inventory={inventory}>
-              <Button variant="outline" disabled={isSaving}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add Service / Item
-              </Button>
-            </AddInvoiceItemDialog>
-          </div>
-        )}
-
-        <table className="w-full text-sm mb-8">
-            <thead className="bg-muted/50">
-                <tr>
-                    <th className="p-3 text-left font-semibold">Service / Item Description</th>
-                    <th className="p-3 text-center font-semibold">Qty</th>
-                    <th className="p-3 text-right font-semibold">Unit Price</th>
-                    <th className="p-3 text-right font-semibold">Total</th>
-                    {!isArchived && <th className="p-3 text-right font-semibold no-print"></th>}
-                </tr>
-            </thead>
-            <tbody>
-                {lineItems.length === 0 && (
-                  <tr>
-                    <td colSpan={isArchived ? 4 : 5} className="p-8 text-center text-muted-foreground">
-                      No items added to this invoice yet.
-                    </td>
-                  </tr>
-                )}
-                {lineItems.map((item) => (
-                <tr key={item.id} className="border-b">
-                    <td className="p-3">{item.description}</td>
-                    <td className="p-3 text-center">{item.quantity}</td>
-                    <td className="p-3 text-right">{formatRupiah(item.price)}</td>
-                    <td className="p-3 text-right">{formatRupiah(item.price * item.quantity)}</td>
-                    {!isArchived && (
-                      <td className='p-3 text-right no-print'>
-                        <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id)} disabled={isSaving}>
-                          <Trash2 className='h-4 w-4 text-destructive' />
-                        </Button>
-                      </td>
-                    )}
-                </tr>
-                ))}
-            </tbody>
-        </table>
-        
-        <div className="flex justify-end mb-8">
-            <div className="w-full max-w-xs space-y-2">
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">Subtotal:</span>
-                    <span className="font-medium">{formatRupiah(subtotal)}</span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">PPN (11%):</span>
-                    <span className="font-medium">{formatRupiah(tax)}</span>
-                </div>
-                <Separator />
-                <div className="flex justify-between text-xl font-bold text-primary">
-                    <span>Total Amount Due:</span>
-                    <span>{formatRupiah(total)}</span>
-                </div>
-            </div>
-        </div>
-
-        <footer className="text-center text-xs text-muted-foreground mt-8">
-            <p>Thank you for your business! Please make payment within 30 days.</p>
-            <p>Gaspol Garage | (123) 456-7890 | contact@gaspolgarage.com</p>
-        </footer>
-      </>
-    )
-  }
 }
 
-    
+type InvoiceContentProps = {
+    appointment: ServiceAppointmentWithDetails;
+    lineItems: InvoiceLineItem[];
+    onRemoveLineItem: (id: string) => void;
+    subtotal: number;
+    tax: number;
+    total: number;
+    isArchived: boolean;
+    isSaving: boolean;
+}
+
+const InvoiceContent = React.forwardRef<HTMLDivElement, InvoiceContentProps>(
+    ({ appointment, lineItems, onRemoveLineItem, subtotal, tax, total, isArchived, isSaving }, ref) => {
+    return (
+        <div ref={ref} className='bg-card p-6'>
+            <header className="flex items-start justify-between mb-8">
+                <div className="flex items-center gap-3">
+                    <div className="bg-primary text-primary-foreground p-3 rounded-lg">
+                        <Settings className="h-8 w-8" />
+                    </div>
+                    <div>
+                        <h1 className="text-3xl font-bold font-headline text-primary">Gaspol Garage</h1>
+                        <p className="text-muted-foreground">123 Auto Street, Car City, 12345</p>
+                    </div>
+                </div>
+                <div className="text-right">
+                    <h2 className="text-4xl font-bold text-muted-foreground tracking-tighter">INVOICE</h2>
+                    <p className="text-sm">#INV-{appointment.id.substring(0, 8)}</p>
+                </div>
+            </header>
+
+            <div className="grid grid-cols-2 gap-8 mb-8">
+                <div>
+                    <h3 className="font-semibold mb-2 text-sm">Billed To:</h3>
+                    <p className="font-medium text-lg">{appointment.customers?.name}</p>
+                    <p className="text-muted-foreground">{appointment.customers?.address}</p>
+                    <p className="text-muted-foreground">{appointment.customers?.email}</p>
+                </div>
+                <div className="text-right">
+                    <h3 className="font-semibold mb-1">Invoice Date: <span className="font-normal">{format(new Date(), 'PPP')}</span></h3>
+                    <h3 className="font-semibold">Service Date: <span className="font-normal">{format(new Date(appointment.scheduled_at), 'PPP')}</span></h3>
+                </div>
+            </div>
+
+            <div className="mb-8">
+                <h3 className="font-semibold mb-2 text-sm">Vehicle Information:</h3>
+                <p className="text-muted-foreground">
+                    {appointment.vehicles?.year} {appointment.vehicles?.make} {appointment.vehicles?.model} - {appointment.vehicles?.license_plate}
+                </p>
+            </div>
+
+            <table className="w-full text-sm mb-8">
+                <thead className="bg-muted/50">
+                    <tr>
+                        <th className="p-3 text-left font-semibold">Service / Item Description</th>
+                        <th className="p-3 text-center font-semibold w-16">Qty</th>
+                        <th className="p-3 text-right font-semibold w-32">Unit Price</th>
+                        <th className="p-3 text-right font-semibold w-32">Total</th>
+                        {!isArchived && <th className="p-3 text-right font-semibold w-12 no-print"></th>}
+                    </tr>
+                </thead>
+                <tbody>
+                    {lineItems.length === 0 && (
+                    <tr>
+                        <td colSpan={isArchived ? 4 : 5} className="p-8 text-center text-muted-foreground">
+                        No items added to this invoice yet.
+                        </td>
+                    </tr>
+                    )}
+                    {lineItems.map((item) => (
+                    <tr key={item.id} className="border-b">
+                        <td className="p-3">{item.description}</td>
+                        <td className="p-3 text-center">{item.quantity}</td>
+                        <td className="p-3 text-right">{formatRupiah(item.price)}</td>
+                        <td className="p-3 text-right font-medium">{formatRupiah(item.price * item.quantity)}</td>
+                        {!isArchived && (
+                        <td className='p-3 text-right no-print'>
+                            <Button variant="ghost" size="icon" onClick={() => onRemoveLineItem(item.id)} disabled={isSaving}>
+                            <Trash2 className='h-4 w-4 text-destructive' />
+                            </Button>
+                        </td>
+                        )}
+                    </tr>
+                    ))}
+                </tbody>
+            </table>
+            
+            <div className="flex justify-end mb-8">
+                <div className="w-full max-w-xs space-y-2">
+                    <div className="flex justify-between">
+                        <span className="text-muted-foreground">Subtotal:</span>
+                        <span className="font-medium">{formatRupiah(subtotal)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                        <span className="text-muted-foreground">PPN (11%):</span>
+                        <span className="font-medium">{formatRupiah(tax)}</span>
+                    </div>
+                    <Separator />
+                    <div className="flex justify-between text-xl font-bold text-primary">
+                        <span>Total Amount Due:</span>
+                        <span>{formatRupiah(total)}</span>
+                    </div>
+                </div>
+            </div>
+
+            <footer className="text-center text-xs text-muted-foreground mt-8">
+                <p>Thank you for your business! Please make payment within 30 days.</p>
+                <p>Gaspol Garage | (123) 456-7890 | contact@gaspolgarage.com</p>
+            </footer>
+        </div>
+    );
+});
+
+InvoiceContent.displayName = "InvoiceContent";
