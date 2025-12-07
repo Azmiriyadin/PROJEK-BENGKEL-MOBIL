@@ -4,13 +4,24 @@ import { DashboardNav } from '@/components/dashboard/nav';
 import { Header } from '@/components/dashboard/header';
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation';
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const cookieStore = cookies()
 
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    // This should not happen if .env is set up correctly, but it's a good safeguard.
+    console.error("Supabase credentials are not set on the server.");
+    // Potentially redirect to an error page or show a message.
+    // For now, we'll let it fail gracefully on the getUser call.
+  }
+
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseUrl!,
+    supabaseKey!,
     {
       cookies: {
         get(name: string) {
@@ -21,6 +32,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   )
 
   const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    // This is a double check. Middleware should handle this, but it's good practice.
+    redirect('/login');
+  }
 
   return (
     <SidebarProvider>

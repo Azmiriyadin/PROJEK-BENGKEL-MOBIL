@@ -8,9 +8,21 @@ export async function middleware(request: NextRequest) {
     },
   })
 
+  // It's crucial to check for the existence of the env vars,
+  // especially in the edge runtime where `process.env` might not be available.
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    // If the env vars are not set, we can't do anything with Supabase.
+    // We'll just return the original response and let the server components handle redirection if necessary.
+    // This prevents the middleware from crashing.
+    return response;
+  }
+
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseUrl,
+    supabaseKey,
     {
       cookies: {
         get(name: string) {
