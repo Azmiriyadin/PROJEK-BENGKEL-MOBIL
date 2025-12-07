@@ -7,12 +7,28 @@ import { Wrench, Printer, ImageDown } from 'lucide-react';
 import type { ServiceAppointmentWithDetails } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export function InvoicePreview({ appointment }: { appointment: ServiceAppointmentWithDetails }) {
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
-    window.print();
+    const printWindow = window.open('', '', 'height=800,width=800');
+    if (printWindow && invoiceRef.current) {
+        printWindow.document.write('<html><head><title>Print Invoice</title>');
+        // You might need to link to your stylesheet for consistent styling
+        printWindow.document.write('<link rel="stylesheet" href="/globals.css" type="text/css" />'); // Adjust path if needed
+        printWindow.document.write('<style>@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .no-print-in-new-tab { display: none; } }</style>');
+        printWindow.document.write('</head><body>');
+        printWindow.document.write(invoiceRef.current.innerHTML);
+        printWindow.document.write('</body></html>');
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => {
+             printWindow.print();
+             printWindow.close();
+        }, 250);
+    }
   };
 
   const handleDownloadImage = () => {
@@ -39,7 +55,7 @@ export function InvoicePreview({ appointment }: { appointment: ServiceAppointmen
 
   return (
     <div>
-        <div className="no-print mb-6 flex justify-end gap-2">
+        <div className="no-print mb-4 flex justify-end gap-2">
             <Button variant="outline" onClick={handlePrint}>
                 <Printer className="mr-2" />
                 Print / Save PDF
@@ -50,8 +66,8 @@ export function InvoicePreview({ appointment }: { appointment: ServiceAppointmen
             </Button>
         </div>
 
-        <div className="print-container">
-            <div ref={invoiceRef} className="bg-card p-8 rounded-lg shadow-sm" id="invoice-content">
+        <ScrollArea className="h-[60vh] rounded-md border">
+            <div ref={invoiceRef} className="bg-card p-8" id="invoice-content">
                 <header className="flex items-center justify-between mb-8">
                     <div className="flex items-center gap-3">
                         <div className="bg-primary text-primary-foreground p-3 rounded-lg">
@@ -131,7 +147,7 @@ export function InvoicePreview({ appointment }: { appointment: ServiceAppointmen
                     <p>AutoAssist Pro | (123) 456-7890 | contact@autoassistpro.com</p>
                 </footer>
             </div>
-        </div>
+        </ScrollArea>
     </div>
   );
 }
