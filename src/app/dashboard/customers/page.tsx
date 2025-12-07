@@ -33,12 +33,30 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { Customer } from '@/lib/types';
 import { NewCustomerForm } from '@/components/dashboard/new-customer-form';
+import { EditCustomerForm } from '@/components/dashboard/edit-customer-form';
+import { deleteCustomer } from '@/app/actions/customer-actions';
+import { useToast } from '@/hooks/use-toast';
+
 
 export default function CustomersPage() {
     const [customers, setCustomers] = useState<Customer[]>([]);
-    const [isFormOpen, setIsFormOpen] = useState(false);
+    const [isNewCustomerFormOpen, setIsNewCustomerFormOpen] = useState(false);
+    const [isEditCustomerFormOpen, setIsEditCustomerFormOpen] = useState(false);
+    const [isDeleteAlertOpen, setIsDeleteAlertOpen] = useState(false);
+    const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+    const { toast } = useToast();
 
     useEffect(() => {
         const q = query(collection(db, "customers"));
@@ -53,10 +71,40 @@ export default function CustomersPage() {
         return () => unsubscribe();
     }, []);
 
+    const handleEditClick = (customer: Customer) => {
+        setSelectedCustomer(customer);
+        setIsEditCustomerFormOpen(true);
+    };
+
+    const handleDeleteClick = (customer: Customer) => {
+        setSelectedCustomer(customer);
+        setIsDeleteAlertOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!selectedCustomer) return;
+        try {
+            await deleteCustomer(selectedCustomer.id);
+            toast({
+                title: "Success!",
+                description: "Customer has been deleted.",
+            });
+            setIsDeleteAlertOpen(false);
+            setSelectedCustomer(null);
+        } catch (error) {
+            console.error("Error deleting customer: ", error);
+            toast({
+                variant: "destructive",
+                title: "Uh oh! Something went wrong.",
+                description: "There was a problem deleting the customer.",
+            });
+        }
+    };
+
     return (
         <>
             <PageHeader title="Customers" description="Manage your customer profiles.">
-                <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                <Dialog open={isNewCustomerFormOpen} onOpenChange={setIsNewCustomerFormOpen}>
                     <DialogTrigger asChild>
                         <Button>
                             <PlusCircle className="mr-2 h-4 w-4" />
@@ -67,7 +115,7 @@ export default function CustomersPage() {
                         <DialogHeader>
                             <DialogTitle>Add New Customer</DialogTitle>
                         </DialogHeader>
-                        <NewCustomerForm onFormSubmit={() => setIsFormOpen(false)} />
+                        <NewCustomerForm onFormSubmit={() => setIsNewCustomerFormOpen(false)} />
                     </DialogContent>
                 </Dialog>
             </PageHeader>
@@ -110,9 +158,9 @@ export default function CustomersPage() {
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                                <DropdownMenuItem>Edit</DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => handleEditClick(customer)}>Edit</DropdownMenuItem>
                                                 <DropdownMenuItem>View Service History</DropdownMenuItem>
-                                                <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => handleDeleteClick(customer)} className="text-destructive">Delete</DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -122,6 +170,41 @@ export default function CustomersPage() {
                     </Table>
                 </CardContent>
             </Card>
+
+            {/* Edit Customer Dialog */}
+            <Dialog open={isEditCustomerFormOpen} onOpenChange={setIsEditCustomerFormOpen}>
+                <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                        <DialogTitle>Edit Customer</DialogTitle>
+                    </DialogHeader>
+                    {selectedCustomer && (
+                        <EditCustomerForm 
+                            customer={selectedCustomer} 
+                            onFormSubmit={() => {
+                                setIsEditCustomerFormOpen(false);
+                                setSelectedCustomer(null);
+                            }} 
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            {/* Delete Customer Alert Dialog */}
+            <AlertDialog open={isDeleteAlertOpen} onOpenChange={setIsDeleteAlertOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete the customer
+                            and all associated data.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteConfirm}>Continue</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     );
 }
