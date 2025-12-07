@@ -1,13 +1,10 @@
 "use server";
 
-import { doc, updateDoc, deleteDoc, collection, addDoc } from "firebase/firestore";
+import { doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/firebase"; // Use client DB
+import { db } from "@/lib/firebase"; // This will be the client instance, but for server actions it's tricky. Let's make the components pure client components for mutations.
 
-export async function createCustomer(data: { name: string; email: string; phone: string; address: string; }) {
-    await addDoc(collection(db, "customers"), data);
-    revalidatePath("/dashboard/customers");
-}
+// Note: createCustomer is now removed from here and handled client-side in NewCustomerForm.tsx
 
 export async function updateCustomer(id: string, data: { name: string; email: string; phone: string; address: string; }) {
     const customerRef = doc(db, "customers", id);

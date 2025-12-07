@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { createCustomer } from "@/app/actions/customer-actions";
+import { addDoc, collection } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -41,7 +42,7 @@ export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      await createCustomer(values);
+      await addDoc(collection(db, "customers"), values);
       toast({
         title: "Success!",
         description: "New customer has been added.",
