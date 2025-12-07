@@ -12,7 +12,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import { Wrench, Loader2 } from 'lucide-react';
+import { Settings, Loader2 } from 'lucide-react';
 import { handleLogin } from '@/app/actions/auth-actions';
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -47,9 +47,9 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
-            <Wrench className="h-8 w-8 text-primary-foreground" />
+            <Settings className="h-8 w-8 text-primary-foreground" />
           </div>
-          <CardTitle className="font-headline text-3xl">AutoAssist Pro</CardTitle>
+          <CardTitle className="font-headline text-3xl">Gaspol Garage</CardTitle>
           <CardDescription>
             Sign in to access your workshop dashboard.
           </CardDescription>

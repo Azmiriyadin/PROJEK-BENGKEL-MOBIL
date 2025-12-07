@@ -16,7 +16,6 @@ import {
   Users,
   Boxes,
   FileText,
-  Wrench,
   Settings,
   LifeBuoy,
   History,
@@ -40,9 +39,9 @@ export function DashboardNav() {
     <>
       <SidebarHeader className="border-b border-sidebar-border">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <Wrench className="size-7 text-sidebar-primary" />
+          <Settings className="size-7 text-sidebar-primary" />
           <span className="text-lg font-semibold text-sidebar-foreground font-headline">
-            AutoAssist Pro
+            Gaspol Garage
           </span>
         </Link>
       </SidebarHeader>

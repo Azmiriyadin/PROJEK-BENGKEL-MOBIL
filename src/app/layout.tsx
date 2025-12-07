@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'AutoAssist Pro',
+  title: 'Gaspol Garage',
   description: 'Complete workshop management solution',
 };
 

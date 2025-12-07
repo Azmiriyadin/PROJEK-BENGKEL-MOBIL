@@ -3,7 +3,7 @@
 import { useRef, useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Wrench, ImageDown, PlusCircle, Trash2 } from 'lucide-react';
+import { Settings, ImageDown, PlusCircle, Trash2 } from 'lucide-react';
 import type { ServiceAppointmentWithDetails, InventoryItem as TInventoryItem } from '@/lib/types';
 import { format } from 'date-fns';
 import html2canvas from 'html2canvas';
@@ -158,10 +158,10 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         <header className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
                 <div className="bg-primary text-primary-foreground p-3 rounded-lg">
-                    <Wrench className="h-8 w-8" />
+                    <Settings className="h-8 w-8" />
                 </div>
                 <div>
-                    <h1 className="text-3xl font-bold font-headline text-primary">AutoAssist Pro</h1>
+                    <h1 className="text-3xl font-bold font-headline text-primary">Gaspol Garage</h1>
                     <p className="text-muted-foreground">123 Auto Street, Car City, 12345</p>
                 </div>
             </div>
@@ -258,7 +258,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
 
         <footer className="text-center text-xs text-muted-foreground mt-8">
             <p>Thank you for your business! Please make payment within 30 days.</p>
-            <p>AutoAssist Pro | (123) 456-7890 | contact@autoassistpro.com</p>
+            <p>Gaspol Garage | (123) 456-7890 | contact@gaspolgarage.com</p>
         </footer>
       </>
     )
