@@ -7,7 +7,6 @@ export async function middleware(request: NextRequest) {
 
   if (!supabaseUrl || !supabaseKey) {
     console.error("Supabase credentials not found in middleware.");
-    // Allow access if Supabase is not configured, to avoid blocking the app completely.
     return NextResponse.next();
   }
 
