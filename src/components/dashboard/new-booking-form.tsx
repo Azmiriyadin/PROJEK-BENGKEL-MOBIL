@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,12 +27,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, Clock } from "lucide-react";
 import { cn, createSupabaseBrowserClient } from "@/lib/utils";
-import { format } from "date-fns";
+import { format, setHours, setMinutes } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import type { Customer, Vehicle } from "@/lib/types";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 
@@ -58,6 +59,7 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
     resolver: zodResolver(formSchema),
     defaultValues: {
       service_type: "",
+      scheduled_at: new Date(),
     },
   });
 
@@ -87,6 +89,8 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
     onFormSubmit();
     router.refresh();
   }
+  
+  const scheduledAt = form.watch('scheduled_at');
 
   return (
     <Form {...form}>
@@ -173,7 +177,7 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
                       )}
                     >
                       {field.value ? (
-                        format(field.value, "PPP")
+                        format(field.value, "PPP p")
                       ) : (
                         <span>Pick a date</span>
                       )}
@@ -191,6 +195,36 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
                     }
                     initialFocus
                   />
+                  <div className="p-3 border-t border-border">
+                    <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-muted-foreground"/>
+                        <p className="text-sm text-muted-foreground">Service Time</p>
+                    </div>
+                     <div className="grid grid-cols-2 gap-2 mt-2">
+                        <Input
+                            type="number"
+                            placeholder="Hour"
+                            value={format(scheduledAt, 'HH')}
+                            onChange={(e) => {
+                                const newDate = setHours(scheduledAt, parseInt(e.target.value) || 0);
+                                form.setValue('scheduled_at', newDate);
+                            }}
+                            min="0"
+                            max="23"
+                        />
+                        <Input
+                            type="number"
+                            placeholder="Minute"
+                            value={format(scheduledAt, 'mm')}
+                            onChange={(e) => {
+                                const newDate = setMinutes(scheduledAt, parseInt(e.target.value) || 0);
+                                form.setValue('scheduled_at', newDate);
+                            }}
+                            min="0"
+                            max="59"
+                        />
+                     </div>
+                  </div>
                 </PopoverContent>
               </Popover>
               <FormMessage />
@@ -204,3 +238,4 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
     </Form>
   );
 }
+
