@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { createSupabaseBrowserClient } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { AddInvoiceItemDialog } from './add-invoice-item-dialog';
+import { ScrollArea } from '../ui/scroll-area';
 
 type InvoiceLineItem = {
   id: string; // Can be inventory item id or a generated one for custom items
@@ -41,9 +42,6 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   const [isSaving, setIsSaving] = useState(false);
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
   const [inventory, setInventory] = useState<TInventoryItem[]>([]);
-  
-  // A unique ID for the printable content area
-  const invoiceContentId = `invoice-content-${appointment.id}`;
 
   // Fetch inventory items on mount
   useEffect(() => {
@@ -116,16 +114,18 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         }
 
         // 3. Generate and download image
-        const elementToCapture = document.getElementById(invoiceContentId);
-        if (elementToCapture) {
-             const canvas = await html2canvas(elementToCapture, { scale: 2 });
-            const link = document.createElement('a');
-            link.download = `invoice-${appointment.id.substring(0,6)}.png`;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-        } else {
-            throw new Error('Could not find the invoice content to capture.');
-        }
+        const canvas = await html2canvas(invoiceRef.current, { 
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            windowWidth: invoiceRef.current.scrollWidth,
+            windowHeight: invoiceRef.current.scrollHeight,
+        });
+
+        const link = document.createElement('a');
+        link.download = `invoice-${appointment.id.substring(0,6)}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
         
         toast({
         title: "Invoice Saved & Downloaded!",
@@ -166,17 +166,22 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
           )}
       </div>
 
-      <div ref={invoiceRef} className="bg-card print-area">
-         <div className="print-content" id={invoiceContentId}>
-            <InvoiceContent />
-         </div>
-      </div>
+       {/* Visible scrollable area for UI */}
+       <ScrollArea className="max-h-[60vh] p-6 pt-0 border rounded-md">
+            <InvoiceContent forDisplay={true} />
+       </ScrollArea>
+
+       {/* Hidden, full-size version for capturing */}
+       <div className="absolute -left-[9999px] top-0 w-[800px] bg-card p-6" ref={invoiceRef}>
+           <InvoiceContent forDisplay={false}/>
+       </div>
+
     </>
   );
 
-  function InvoiceContent() {
+  function InvoiceContent({ forDisplay }: { forDisplay: boolean }) {
     return (
-      <>
+      <div className="print-content">
         <header className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
                 <div className="bg-primary text-primary-foreground p-3 rounded-lg">
@@ -213,7 +218,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             </p>
         </div>
 
-        {!isArchived && (
+        {!isArchived && forDisplay && (
           <div className="no-print my-6">
             <AddInvoiceItemDialog onAddItem={handleAddLineItem} inventory={inventory}>
               <Button variant="outline" disabled={isSaving}>
@@ -231,13 +236,13 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                     <th className="p-3 text-center font-semibold">Qty</th>
                     <th className="p-3 text-right font-semibold">Unit Price</th>
                     <th className="p-3 text-right font-semibold">Total</th>
-                    {!isArchived && <th className="p-3 text-right font-semibold no-print"></th>}
+                    {!isArchived && forDisplay && <th className="p-3 text-right font-semibold no-print"></th>}
                 </tr>
             </thead>
             <tbody>
                 {lineItems.length === 0 && (
                   <tr>
-                    <td colSpan={isArchived ? 4 : 5} className="p-8 text-center text-muted-foreground">
+                    <td colSpan={(!isArchived && forDisplay) ? 5 : 4} className="p-8 text-center text-muted-foreground">
                       No items added to this invoice yet.
                     </td>
                   </tr>
@@ -248,7 +253,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
                     <td className="p-3 text-center">{item.quantity}</td>
                     <td className="p-3 text-right">{formatRupiah(item.price)}</td>
                     <td className="p-3 text-right">{formatRupiah(item.price * item.quantity)}</td>
-                    {!isArchived && (
+                    {!isArchived && forDisplay && (
                       <td className='p-3 text-right no-print'>
                         <Button variant="ghost" size="icon" onClick={() => handleRemoveLineItem(item.id)} disabled={isSaving}>
                           <Trash2 className='h-4 w-4 text-destructive' />
@@ -282,7 +287,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
             <p>Thank you for your business! Please make payment within 30 days.</p>
             <p>Gaspol Garage | (123) 456-7890 | contact@gaspolgarage.com</p>
         </footer>
-      </>
+      </div>
     )
   }
 }

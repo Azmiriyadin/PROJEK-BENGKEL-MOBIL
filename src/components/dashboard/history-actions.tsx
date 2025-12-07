@@ -8,11 +8,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import type { InvoiceWithDetails } from '@/lib/types';
 import { InvoicePreview } from './invoice-preview';
-import { ScrollArea } from '../ui/scroll-area';
 import { useMounted } from '@/hooks/use-mounted';
 
 export function HistoryActions({ invoice }: { invoice: InvoiceWithDetails }) {
@@ -43,19 +41,17 @@ export function HistoryActions({ invoice }: { invoice: InvoiceWithDetails }) {
           View Invoice
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Invoice Preview (Archive)</DialogTitle>
         </DialogHeader>
-        <ScrollArea className="max-h-[70vh]">
-            {appointmentDetails ? (
-                 <InvoicePreview appointment={appointmentDetails} onInvoiceSaved={() => setIsOpen(false)} isArchived={true} />
-            ) : (
-                <div className="text-center text-red-500 py-10">
-                    Could not load invoice details. The associated appointment data is missing.
-                </div>
-            )}
-        </ScrollArea>
+         {appointmentDetails ? (
+              <InvoicePreview appointment={appointmentDetails} onInvoiceSaved={() => setIsOpen(false)} isArchived={true} />
+         ) : (
+             <div className="text-center text-red-500 py-10">
+                 Could not load invoice details. The associated appointment data is missing.
+             </div>
+         )}
       </DialogContent>
     </Dialog>
   );

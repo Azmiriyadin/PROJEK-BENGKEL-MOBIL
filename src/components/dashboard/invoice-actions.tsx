@@ -8,11 +8,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import type { ServiceAppointmentWithDetails } from '@/lib/types';
 import { InvoicePreview } from './invoice-preview';
-import { ScrollArea } from '../ui/scroll-area';
 import { useMounted } from '@/hooks/use-mounted';
 
 export function InvoiceActions({ appointment }: { appointment: ServiceAppointmentWithDetails }) {
@@ -45,13 +44,14 @@ export function InvoiceActions({ appointment }: { appointment: ServiceAppointmen
           Generate Invoice
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Invoice Preview</DialogTitle>
+           <DialogDescription>
+            Add items and services to the invoice. You can then save it as an image.
+          </DialogDescription>
         </DialogHeader>
-        <ScrollArea className="max-h-[70vh]">
-          <InvoicePreview appointment={appointment} onInvoiceSaved={() => setIsOpen(false)} />
-        </ScrollArea>
+        <InvoicePreview appointment={appointment} onInvoiceSaved={() => setIsOpen(false)} />
       </DialogContent>
     </Dialog>
   );
