@@ -19,7 +19,7 @@ import {
   Settings,
   LifeBuoy,
   Tags,
-  History, 
+  History,
 } from "lucide-react";
 
 const menuItems = [
