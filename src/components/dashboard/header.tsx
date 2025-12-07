@@ -12,20 +12,25 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "../ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Menu, Wrench, LogOut } from "lucide-react";
+import { Menu, LogOut } from "lucide-react";
 import { getImage } from "@/lib/placeholder-images";
-import { useAuthState } from "react-firebase-hooks/auth";
-import { auth } from "@/lib/firebase";
-import { handleSignOut } from "@/app/actions/auth-actions";
+import { useAuthContext, useAuth } from "@/app/firebase-provider";
+import { useRouter } from "next/navigation";
+import { signOut } from "firebase/auth";
 
 
 export function Header() {
   const isMobile = useIsMobile();
-  const [user] = useAuthState(auth);
+  const auth = useAuth();
+  const { user } = useAuthContext();
+  const router = useRouter();
   const userAvatar = getImage("user-avatar");
 
   const onLogout = async () => {
-    await handleSignOut();
+    if (auth) {
+        await signOut(auth);
+    }
+    router.push('/login');
   }
 
   return (

@@ -1,7 +1,6 @@
 "use client";
-import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, query, deleteDoc, doc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useDB } from '@/app/firebase-provider';
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { PlusCircle, MoreHorizontal } from "lucide-react";
@@ -43,14 +42,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { Customer } from '@/lib/types';
+import type { Customer, Vehicle } from '@/lib/types';
 import { NewCustomerForm } from '@/components/dashboard/new-customer-form';
 import { EditCustomerForm } from '@/components/dashboard/edit-customer-form';
 import { useToast } from '@/hooks/use-toast';
 import { NewVehicleForm } from '@/components/dashboard/new-vehicle-form';
+import { collection, deleteDoc, doc, onSnapshot, orderBy, query } from 'firebase/firestore';
 
 
 export default function CustomersPage() {
+    const db = useDB();
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [isNewCustomerFormOpen, setIsNewCustomerFormOpen] = useState(false);
     const [isNewVehicleFormOpen, setIsNewVehicleFormOpen] = useState(false);
@@ -59,18 +60,23 @@ export default function CustomersPage() {
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
     const { toast } = useToast();
 
-    useEffect(() => {
-        const q = query(collection(db, "customers"));
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
-            const customersData: Customer[] = [];
-            querySnapshot.forEach((doc) => {
-                customersData.push({ id: doc.id, ...doc.data() } as Customer);
-            });
-            setCustomers(customersData);
+    const fetchCustomers = useCallback(() => {
+        if (!db) return;
+        const customersQuery = query(collection(db, 'customers'), orderBy('name'));
+        const unsubscribe = onSnapshot(customersQuery, (snapshot) => {
+            const customerList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
+            setCustomers(customerList);
+        }, (error) => {
+            console.error("Error fetching customers:", error);
+            toast({ variant: "destructive", title: "Error", description: "Could not fetch customers." });
         });
+        return unsubscribe;
+    }, [db, toast]);
 
-        return () => unsubscribe();
-    }, []);
+    useEffect(() => {
+        const unsubscribe = fetchCustomers();
+        return () => unsubscribe && unsubscribe();
+    }, [fetchCustomers]);
 
     const handleEditClick = (customer: Customer) => {
         setSelectedCustomer(customer);
@@ -83,9 +89,9 @@ export default function CustomersPage() {
     };
 
     const handleDeleteConfirm = async () => {
-        if (!selectedCustomer) return;
+        if (!selectedCustomer || !db) return;
         try {
-            await deleteDoc(doc(db, "customers", selectedCustomer.id));
+            await deleteDoc(doc(db, 'customers', selectedCustomer.id));
             toast({
                 title: "Success!",
                 description: "Customer has been deleted.",
@@ -93,12 +99,11 @@ export default function CustomersPage() {
             setIsDeleteAlertOpen(false);
             setSelectedCustomer(null);
         } catch (error) {
-            console.error("Error deleting customer: ", error);
-            const firebaseError = error as { message?: string };
+            const fbError = error as { message?: string };
             toast({
                 variant: "destructive",
                 title: "Uh oh! Something went wrong.",
-                description: firebaseError.message || "There was a problem deleting the customer.",
+                description: fbError.message || "There was a problem deleting the customer.",
             });
         }
     };
@@ -118,7 +123,7 @@ export default function CustomersPage() {
                             <DialogHeader>
                                 <DialogTitle>Add New Vehicle</DialogTitle>
                             </DialogHeader>
-                            <NewVehicleForm customers={customers} onFormSubmit={() => setIsNewVehicleFormOpen(false)} />
+                            <NewVehicleForm customers={customers} onFormSubmit={() => { setIsNewVehicleFormOpen(false); }} />
                         </DialogContent>
                     </Dialog>
                     <Dialog open={isNewCustomerFormOpen} onOpenChange={setIsNewCustomerFormOpen}>
@@ -132,7 +137,7 @@ export default function CustomersPage() {
                             <DialogHeader>
                                 <DialogTitle>Add New Customer</DialogTitle>
                             </DialogHeader>
-                            <NewCustomerForm onFormSubmit={() => setIsNewCustomerFormOpen(false)} />
+                            <NewCustomerForm onFormSubmit={() => { setIsNewCustomerFormOpen(false); }} />
                         </DialogContent>
                     </Dialog>
                 </div>
@@ -196,12 +201,12 @@ export default function CustomersPage() {
                         <DialogTitle>Edit Customer</DialogTitle>
                     </DialogHeader>
                     {selectedCustomer && (
-                        <EditCustomerForm 
-                            customer={selectedCustomer} 
+                        <EditCustomerForm
+                            customer={selectedCustomer}
                             onFormSubmit={() => {
                                 setIsEditCustomerFormOpen(false);
                                 setSelectedCustomer(null);
-                            }} 
+                            }}
                         />
                     )}
                 </DialogContent>
@@ -224,31 +229,31 @@ export default function CustomersPage() {
                 </AlertDialogContent>
             </AlertDialog>
 
-            <VehiclesTable />
+            <VehiclesTable customers={customers} />
         </>
     );
 }
 
-function VehiclesTable() {
-    const [vehicles, setVehicles] = useState<any[]>([]);
-    const [customers, setCustomers] = useState<any[]>([]);
+function VehiclesTable({ customers }: { customers: Customer[] }) {
+    const db = useDB();
+    const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+
+    const fetchVehicles = useCallback(() => {
+        if (!db) return;
+        const vehiclesQuery = collection(db, 'vehicles');
+        const unsubscribe = onSnapshot(vehiclesQuery, (snapshot) => {
+            const vehicleList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Vehicle));
+            setVehicles(vehicleList);
+        }, (error) => {
+            console.error("Error fetching vehicles:", error);
+        });
+        return unsubscribe;
+    }, [db]);
 
     useEffect(() => {
-        const qCustomers = query(collection(db, "customers"));
-        const unsubCustomers = onSnapshot(qCustomers, (querySnapshot) => {
-            setCustomers(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-        });
-
-        const qVehicles = query(collection(db, "vehicles"));
-        const unsubVehicles = onSnapshot(qVehicles, (querySnapshot) => {
-            setVehicles(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-        });
-
-        return () => {
-            unsubCustomers();
-            unsubVehicles();
-        };
-    }, []);
+        const unsubscribe = fetchVehicles();
+        return () => unsubscribe && unsubscribe();
+    }, [fetchVehicles]);
 
     const getCustomerName = (customerId: string) => {
         return customers.find(c => c.id === customerId)?.name || 'Unknown';
@@ -307,5 +312,3 @@ function VehiclesTable() {
         </Card>
     )
 }
-
-    

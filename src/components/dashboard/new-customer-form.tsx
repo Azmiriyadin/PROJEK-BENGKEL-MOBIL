@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { useDB } from "@/app/firebase-provider";
 import { addDoc, collection } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -29,6 +29,7 @@ type NewCustomerFormProps = {
 };
 
 export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
+  const db = useDB();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,6 +42,7 @@ export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!db) return;
     try {
       await addDoc(collection(db, "customers"), values);
       toast({
@@ -50,11 +52,11 @@ export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
       form.reset();
       onFormSubmit();
     } catch (error) {
-      console.error("Error adding customer: ", error);
+      const fbError = error as { message?: string };
       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: "There was a problem with your request.",
+        description: fbError.message || "There was a problem with your request.",
       });
     }
   }

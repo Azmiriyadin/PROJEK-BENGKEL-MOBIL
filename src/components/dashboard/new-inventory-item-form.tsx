@@ -13,9 +13,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { addDoc, collection } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useDB } from "@/app/firebase-provider";
 import { useToast } from "@/hooks/use-toast";
+import { addDoc, collection } from "firebase/firestore";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Item name is required." }),
@@ -31,6 +31,7 @@ type NewInventoryItemFormProps = {
 };
 
 export function NewInventoryItemForm({ onFormSubmit }: NewInventoryItemFormProps) {
+  const db = useDB();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -45,6 +46,7 @@ export function NewInventoryItemForm({ onFormSubmit }: NewInventoryItemFormProps
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!db) return;
     try {
       await addDoc(collection(db, "inventory"), values);
       toast({
@@ -54,11 +56,11 @@ export function NewInventoryItemForm({ onFormSubmit }: NewInventoryItemFormProps
       form.reset();
       onFormSubmit();
     } catch (error) {
-      console.error("Error adding item: ", error);
+      const fbError = error as { message?: string };
       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: "There was a problem with your request.",
+        description: fbError.message || "There was a problem with your request.",
       });
     }
   }

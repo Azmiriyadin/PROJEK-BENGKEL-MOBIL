@@ -18,9 +18,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Wrench, Loader2 } from 'lucide-react';
 import { useState } from 'react';
+import { useAuth } from '@/app/firebase-provider';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import { FirebaseError } from 'firebase/app';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -28,6 +27,7 @@ const formSchema = z.object({
 });
 
 export default function LoginPage() {
+  const auth = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -42,6 +42,15 @@ export default function LoginPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
+    if (!auth) {
+        toast({
+            variant: 'destructive',
+            title: 'Login Failed',
+            description: 'Authentication service is not available.',
+        });
+        setIsLoading(false);
+        return;
+    }
     try {
         await signInWithEmailAndPassword(auth, values.email, values.password);
         toast({
@@ -49,16 +58,11 @@ export default function LoginPage() {
             description: 'Welcome back!',
         });
         router.push('/dashboard');
-    } catch (error) {
-        const e = error as FirebaseError;
-        let errorMessage = 'An unexpected error occurred.';
-        if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
-            errorMessage = 'Invalid email or password.';
-        }
+    } catch (error: any) {
         toast({
             variant: 'destructive',
             title: 'Login Failed',
-            description: errorMessage,
+            description: error.message,
         });
     } finally {
         setIsLoading(false);

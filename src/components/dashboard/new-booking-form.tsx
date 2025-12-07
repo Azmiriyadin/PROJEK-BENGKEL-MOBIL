@@ -29,11 +29,11 @@ import { Calendar } from "@/components/ui/calendar";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { addDoc, collection } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useDB } from "@/app/firebase-provider";
 import { useToast } from "@/hooks/use-toast";
 import type { Customer, Vehicle } from "@/lib/types";
 import { useState } from "react";
+import { addDoc, collection, Timestamp } from "firebase/firestore";
 
 const formSchema = z.object({
   customerId: z.string().min(1, { message: "Customer is required." }),
@@ -49,6 +49,7 @@ type NewBookingFormProps = {
 };
 
 export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBookingFormProps) {
+  const db = useDB();
   const { toast } = useToast();
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
 
@@ -62,9 +63,11 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
   const customerVehicles = vehicles.filter(v => v.customerId === selectedCustomerId);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!db) return;
     try {
       await addDoc(collection(db, "appointments"), {
         ...values,
+        scheduledAt: Timestamp.fromDate(values.scheduledAt),
         status: "Scheduled",
       });
       toast({
@@ -74,11 +77,11 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
       form.reset();
       onFormSubmit();
     } catch (error) {
-      console.error("Error creating booking: ", error);
+      const fbError = error as { message?: string };
       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: "There was a problem with your request.",
+        description: fbError.message || "There was a problem with your request.",
       });
     }
   }
@@ -120,7 +123,7 @@ export function NewBookingForm({ customers, vehicles, onFormSubmit }: NewBooking
           render={({ field }) => (
             <FormItem>
               <FormLabel>Vehicle</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!selectedCustomerId}>
+              <Select onValueChange={field.onChange} value={field.value} disabled={!selectedCustomerId}>
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select a vehicle" />

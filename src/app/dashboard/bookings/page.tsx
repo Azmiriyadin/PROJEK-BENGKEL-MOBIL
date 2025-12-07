@@ -1,7 +1,6 @@
 "use client";
-import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, query } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useDB } from '@/app/firebase-provider';
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
@@ -30,64 +29,64 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import type { ServiceAppointment, Customer, Vehicle, ServiceAppointmentWithDetails } from '@/lib/types';
 import { NewBookingForm } from '@/components/dashboard/new-booking-form';
-
+import { useToast } from '@/hooks/use-toast';
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 
 export default function BookingsPage() {
+    const db = useDB();
+    const { toast } = useToast();
     const [appointments, setAppointments] = useState<ServiceAppointmentWithDetails[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
     const [isFormOpen, setIsFormOpen] = useState(false);
 
-    useEffect(() => {
-        const qCustomers = query(collection(db, "customers"));
-        const unsubCustomers = onSnapshot(qCustomers, (querySnapshot) => {
-            const customersData: Customer[] = [];
-            querySnapshot.forEach((doc) => {
-                customersData.push({ id: doc.id, ...doc.data() } as Customer);
-            });
-            setCustomers(customersData);
+    const fetchBookingData = useCallback(() => {
+        if (!db) return;
+
+        const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
+            const customerList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
+            setCustomers(customerList);
         });
 
-        const qVehicles = query(collection(db, "vehicles"));
-        const unsubVehicles = onSnapshot(qVehicles, (querySnapshot) => {
-            const vehiclesData: Vehicle[] = [];
-            querySnapshot.forEach((doc) => {
-                vehiclesData.push({ id: doc.id, ...doc.data() } as Vehicle);
-            });
-            setVehicles(vehiclesData);
+        const unsubVehicles = onSnapshot(collection(db, 'vehicles'), (snapshot) => {
+            const vehicleList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Vehicle));
+            setVehicles(vehicleList);
         });
+        
+        const appointmentsQuery = query(collection(db, 'appointments'), orderBy('scheduledAt', 'desc'));
+        const unsubAppointments = onSnapshot(appointmentsQuery, (snapshot) => {
+            const appointmentList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ServiceAppointment));
+            
+            // We need to wait for customers and vehicles to be populated before we can join them.
+            // A better approach for larger datasets would be to fetch them on demand.
+            setAppointments(prev => {
+                const customerData = customers.length > 0 ? customers : prev.map(p => p.customer).filter(Boolean) as Customer[];
+                const vehicleData = vehicles.length > 0 ? vehicles : prev.map(p => p.vehicle).filter(Boolean) as Vehicle[];
+                
+                 return appointmentList.map(appointment => ({
+                    ...appointment,
+                    customer: customerData.find(c => c.id === appointment.customerId),
+                    vehicle: vehicleData.find(v => v.id === appointment.vehicleId),
+                }));
+            });
+        }, (error) => {
+            console.error("Error fetching appointments:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch booking data.' });
+        });
+
 
         return () => {
             unsubCustomers();
             unsubVehicles();
+            unsubAppointments();
         };
-    }, []);
+
+    }, [db, toast, customers, vehicles]);
 
     useEffect(() => {
-        if (customers.length === 0 || vehicles.length === 0) return;
-
-        const qAppointments = query(collection(db, "appointments"));
-        const unsubAppointments = onSnapshot(qAppointments, (querySnapshot) => {
-            const appointmentsData: ServiceAppointmentWithDetails[] = [];
-            querySnapshot.forEach((doc) => {
-                const data = doc.data();
-                const appointment = {
-                    id: doc.id,
-                    ...data,
-                    scheduledAt: data.scheduledAt.toDate()
-                } as ServiceAppointment;
-
-                appointmentsData.push({
-                    ...appointment,
-                    customer: customers.find(c => c.id === appointment.customerId),
-                    vehicle: vehicles.find(v => v.id === appointment.vehicleId)
-                });
-            });
-            setAppointments(appointmentsData.sort((a, b) => b.scheduledAt.getTime() - a.scheduledAt.getTime()));
-        });
-
-        return () => unsubAppointments();
-    }, [customers, vehicles]);
+        const unsubscribe = fetchBookingData();
+        return () => unsubscribe && unsubscribe();
+    }, [fetchBookingData]);
 
 
     return (
@@ -104,7 +103,7 @@ export default function BookingsPage() {
                         <DialogHeader>
                             <DialogTitle>Create New Booking</DialogTitle>
                         </DialogHeader>
-                        <NewBookingForm customers={customers} vehicles={vehicles} onFormSubmit={() => setIsFormOpen(false)} />
+                        <NewBookingForm customers={customers} vehicles={vehicles} onFormSubmit={() => { setIsFormOpen(false); }} />
                     </DialogContent>
                 </Dialog>
             </PageHeader>
@@ -136,7 +135,7 @@ export default function BookingsPage() {
                                     <TableCell className="font-medium">{appointment.customer?.name || 'Unknown'}</TableCell>
                                     <TableCell>{appointment.vehicle ? `${appointment.vehicle.make} ${appointment.vehicle.model}` : 'Unknown'}</TableCell>
                                     <TableCell>{appointment.serviceType}</TableCell>
-                                    <TableCell>{format(appointment.scheduledAt, "PPP p")}</TableCell>
+                                    <TableCell>{format(appointment.scheduledAt.toDate(), "PPP p")}</TableCell>
                                     <TableCell>
                                         <Badge variant={appointment.status === 'Completed' ? 'secondary' : appointment.status === 'Cancelled' ? 'destructive' : 'default'}>
                                             {appointment.status}

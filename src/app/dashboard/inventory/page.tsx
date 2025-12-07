@@ -1,7 +1,6 @@
 "use client";
-import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, query } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useDB } from '@/app/firebase-provider';
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { PlusCircle, MoreHorizontal } from "lucide-react";
@@ -37,23 +36,32 @@ import { Badge } from "@/components/ui/badge";
 import { InventorySuggestion } from "@/components/dashboard/inventory-suggestion";
 import type { InventoryItem } from '@/lib/types';
 import { NewInventoryItemForm } from '@/components/dashboard/new-inventory-item-form';
+import { useToast } from '@/hooks/use-toast';
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 
 export default function InventoryPage() {
+    const db = useDB();
+    const { toast } = useToast();
     const [inventory, setInventory] = useState<InventoryItem[]>([]);
     const [isFormOpen, setIsFormOpen] = useState(false);
 
-    useEffect(() => {
-        const q = query(collection(db, "inventory"));
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
-            const inventoryData: InventoryItem[] = [];
-            querySnapshot.forEach((doc) => {
-                inventoryData.push({ id: doc.id, ...doc.data() } as InventoryItem);
-            });
-            setInventory(inventoryData);
+    const fetchInventory = useCallback(() => {
+        if (!db) return;
+        const inventoryQuery = query(collection(db, 'inventory'), orderBy('name'));
+        const unsubscribe = onSnapshot(inventoryQuery, (snapshot) => {
+            const inventoryList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem));
+            setInventory(inventoryList);
+        }, (error) => {
+            console.error("Error fetching inventory:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch inventory.' });
         });
+        return unsubscribe;
+    }, [db, toast]);
 
-        return () => unsubscribe();
-    }, []);
+    useEffect(() => {
+        const unsubscribe = fetchInventory();
+        return () => unsubscribe && unsubscribe();
+    }, [fetchInventory]);
 
     return (
         <>
@@ -69,7 +77,7 @@ export default function InventoryPage() {
                         <DialogHeader>
                             <DialogTitle>Add New Inventory Item</DialogTitle>
                         </DialogHeader>
-                        <NewInventoryItemForm onFormSubmit={() => setIsFormOpen(false)} />
+                        <NewInventoryItemForm onFormSubmit={() => { setIsFormOpen(false); }} />
                     </DialogContent>
                 </Dialog>
             </PageHeader>

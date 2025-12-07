@@ -20,10 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { addDoc, collection } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useDB } from "@/app/firebase-provider";
 import { useToast } from "@/hooks/use-toast";
 import type { Customer } from "@/lib/types";
+import { addDoc, collection } from "firebase/firestore";
 
 const formSchema = z.object({
   customerId: z.string().min(1, { message: "Customer is required." }),
@@ -40,6 +40,7 @@ type NewVehicleFormProps = {
 };
 
 export function NewVehicleForm({ customers, onFormSubmit }: NewVehicleFormProps) {
+  const db = useDB();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -53,6 +54,7 @@ export function NewVehicleForm({ customers, onFormSubmit }: NewVehicleFormProps)
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!db) return;
     try {
       await addDoc(collection(db, "vehicles"), values);
       toast({
@@ -62,11 +64,11 @@ export function NewVehicleForm({ customers, onFormSubmit }: NewVehicleFormProps)
       form.reset();
       onFormSubmit();
     } catch (error) {
-      console.error("Error adding vehicle: ", error);
+      const fbError = error as { message?: string };
       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: "There was a problem with your request.",
+        description: fbError.message || "There was a problem with your request.",
       });
     }
   }
@@ -154,7 +156,7 @@ export function NewVehicleForm({ customers, onFormSubmit }: NewVehicleFormProps)
                 )}
             />
         </div>
-       
+
         <FormField
           control={form.control}
           name="vin"

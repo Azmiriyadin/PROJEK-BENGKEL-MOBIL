@@ -1,12 +1,11 @@
 'use client';
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { auth } from '@/lib/firebase';
+import { useAuthContext } from './firebase-provider';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 
 export default function Home() {
-  const [user, loading] = useAuthState(auth);
+  const { user, loading } = useAuthContext();
   const router = useRouter();
 
   useEffect(() => {

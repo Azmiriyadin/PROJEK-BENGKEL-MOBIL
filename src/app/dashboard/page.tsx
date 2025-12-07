@@ -1,7 +1,5 @@
 "use client";
 import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import {
   Card,
   CardContent,
@@ -10,57 +8,55 @@ import {
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { Users, Calendar, Box, Wrench } from "lucide-react";
-import type { ServiceAppointment, InventoryItem, Customer } from '@/lib/types';
+import { useDB } from '../firebase-provider';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { isToday } from 'date-fns';
 
 export default function DashboardPage() {
-    const [upcomingAppointments, setUpcomingAppointments] = useState(0);
-    const [lowStockItems, setLowStockItems] = useState(0);
-    const [totalCustomers, setTotalCustomers] = useState(0);
-    const [servicesToday, setServicesToday] = useState(0);
+    const db = useDB();
+    const [stats, setStats] = useState({
+        upcomingAppointments: 0,
+        lowStockItems: 0,
+        totalCustomers: 0,
+        servicesToday: 0
+    });
 
     useEffect(() => {
-        const appointmentsQuery = query(collection(db, "appointments"), where("status", "==", "Scheduled"));
-        const appointmentsUnsubscribe = onSnapshot(appointmentsQuery, (querySnapshot) => {
-            const upcoming: ServiceAppointment[] = [];
+        if (!db) return;
+
+        // Fetch appointments
+        const appointmentsQuery = query(collection(db, 'appointments'), where('status', '==', 'Scheduled'));
+        const unsubAppointments = onSnapshot(appointmentsQuery, (snapshot) => {
             let todayCount = 0;
-            querySnapshot.forEach((doc) => {
-                const data = doc.data();
-                const scheduledAt = data.scheduledAt.toDate();
-                if (scheduledAt > new Date()) {
-                    upcoming.push({ id: doc.id, ...data, scheduledAt } as ServiceAppointment);
-                }
-                if (isToday(scheduledAt)) {
+            const upcoming = snapshot.docs.filter(doc => {
+                const scheduledDate = doc.data().scheduledAt.toDate();
+                if (isToday(scheduledDate)) {
                     todayCount++;
                 }
+                return scheduledDate > new Date();
             });
-            setUpcomingAppointments(upcoming.length);
-            setServicesToday(todayCount);
-        });
-        
-        const inventoryQuery = query(collection(db, "inventory"));
-        const inventoryUnsubscribe = onSnapshot(inventoryQuery, (querySnapshot) => {
-            let lowStockCount = 0;
-            querySnapshot.forEach((doc) => {
-                const item = doc.data() as InventoryItem;
-                if (item.quantity < item.lowStockThreshold) {
-                    lowStockCount++;
-                }
-            });
-            setLowStockItems(lowStockCount);
+            setStats(prev => ({ ...prev, upcomingAppointments: upcoming.length, servicesToday: todayCount }));
         });
 
-        const customersQuery = query(collection(db, "customers"));
-        const customersUnsubscribe = onSnapshot(customersQuery, (querySnapshot) => {
-            setTotalCustomers(querySnapshot.size);
+        // Fetch inventory
+        const inventoryQuery = query(collection(db, 'inventory'));
+        const unsubInventory = onSnapshot(inventoryQuery, (snapshot) => {
+            const lowStock = snapshot.docs.filter(doc => doc.data().quantity < doc.data().lowStockThreshold);
+            setStats(prev => ({ ...prev, lowStockItems: lowStock.length }));
+        });
+
+        // Fetch customers
+        const customersQuery = collection(db, 'customers');
+        const unsubCustomers = onSnapshot(customersQuery, (snapshot) => {
+            setStats(prev => ({ ...prev, totalCustomers: snapshot.size }));
         });
 
         return () => {
-            appointmentsUnsubscribe();
-            inventoryUnsubscribe();
-            customersUnsubscribe();
+            unsubAppointments();
+            unsubInventory();
+            unsubCustomers();
         };
-    }, []);
+    }, [db]);
 
   return (
     <>
@@ -72,7 +68,7 @@ export default function DashboardPage() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{upcomingAppointments}</div>
+            <div className="text-2xl font-bold">{stats.upcomingAppointments}</div>
             <p className="text-xs text-muted-foreground">Services scheduled for the coming days.</p>
           </CardContent>
         </Card>
@@ -82,7 +78,7 @@ export default function DashboardPage() {
             <Box className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{lowStockItems}</div>
+            <div className="text-2xl font-bold">{stats.lowStockItems}</div>
             <p className="text-xs text-muted-foreground">Items that need reordering soon.</p>
           </CardContent>
         </Card>
@@ -92,7 +88,7 @@ export default function DashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalCustomers}</div>
+            <div className="text-2xl font-bold">{stats.totalCustomers}</div>
             <p className="text-xs text-muted-foreground">Total number of registered customers.</p>
           </CardContent>
         </Card>
@@ -102,7 +98,7 @@ export default function DashboardPage() {
             <Wrench className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{servicesToday}</div>
+            <div className="text-2xl font-bold">{stats.servicesToday}</div>
             <p className="text-xs text-muted-foreground">Vehicles being serviced today.</p>
           </CardContent>
         </Card>
