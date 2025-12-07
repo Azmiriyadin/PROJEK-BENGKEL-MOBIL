@@ -21,11 +21,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn, createSupabaseBrowserClient } from "@/lib/utils";
+import { createSupabaseBrowserClient } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import type { Customer, Vehicle, ServiceType } from "@/lib/types";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 
 
@@ -47,7 +46,6 @@ type NewBookingFormProps = {
 
 export function NewBookingForm({ customers, vehicles, serviceTypes, onFormSubmit }: NewBookingFormProps) {
   const supabase = createSupabaseBrowserClient();
-  const router = useRouter();
   const { toast } = useToast();
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
 
@@ -83,7 +81,6 @@ export function NewBookingForm({ customers, vehicles, serviceTypes, onFormSubmit
     });
     form.reset();
     onFormSubmit();
-    router.refresh();
   }
   
 

@@ -1,7 +1,5 @@
 'use client';
 import React from 'react';
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
 import { PageHeader } from "@/components/page-header";
 import {
   Table,
@@ -22,27 +20,9 @@ import { format } from "date-fns";
 import type { ServiceAppointmentWithDetails, ServiceType } from '@/lib/types';
 import { AddBookingDialog } from '@/components/dashboard/add-booking-dialog';
 import { BookingActions } from '@/components/dashboard/booking-actions';
-import { useSWR } from 'swr';
+import useSWR from 'swr';
 import { createSupabaseBrowserClient } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
-
-
-async function getBookingData(supabase: ReturnType<typeof createServerClient>) {
-    const { data, error } = await supabase
-        .from('appointments')
-        .select(`
-            *,
-            customers (id, name),
-            vehicles (id, make, model)
-        `)
-        .order('scheduled_at', { ascending: false });
-
-    if (error) {
-        console.error("Error fetching booking data:", error);
-        return [];
-    }
-    return data as ServiceAppointmentWithDetails[];
-}
 
 const fetcher = async (url: string) => {
     const supabase = createSupabaseBrowserClient();
@@ -57,7 +37,7 @@ export default function BookingsPage() {
     const { data: customers, isLoading: isLoadingCustomers } = useSWR('customers', fetcher);
     const { data: vehicles, isLoading: isLoadingVehicles } = useSWR('vehicles', fetcher);
     const { data: serviceTypes, isLoading: isLoadingServiceTypes } = useSWR('service_types', fetcher);
-    const { data: appointments, isLoading: isLoadingAppointments } = useSWR('appointments', async () => {
+    const { data: appointments, isLoading: isLoadingAppointments, mutate } = useSWR('appointments', async () => {
          const supabase = createSupabaseBrowserClient();
          const { data, error } = await supabase
             .from('appointments')
@@ -99,6 +79,7 @@ export default function BookingsPage() {
                     customers={customers || []} 
                     vehicles={vehicles || []}
                     serviceTypes={serviceTypes as ServiceType[] || []}
+                    onBookingCreated={() => mutate()}
                  />
             </PageHeader>
             <Card>
@@ -149,7 +130,7 @@ export default function BookingsPage() {
                                         </Badge>
                                     </TableCell>
                                      <TableCell>
-                                       <BookingActions appointment={appointment} />
+                                       <BookingActions appointment={appointment} onStatusChanged={() => mutate()} />
                                     </TableCell>
                                 </TableRow>
                             ))}

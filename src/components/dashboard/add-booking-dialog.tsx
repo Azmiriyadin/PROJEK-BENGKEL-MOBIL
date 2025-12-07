@@ -17,11 +17,17 @@ type AddBookingDialogProps = {
     customers: Pick<Customer, 'id' | 'name'>[];
     vehicles: (Pick<Vehicle, 'id' | 'make' | 'model' | 'license_plate' | 'customer_id'>)[];
     serviceTypes: ServiceType[];
+    onBookingCreated: () => void;
 }
 
-export function AddBookingDialog({ customers, vehicles, serviceTypes }: AddBookingDialogProps) {
+export function AddBookingDialog({ customers, vehicles, serviceTypes, onBookingCreated }: AddBookingDialogProps) {
     const [isOpen, setIsOpen] = useState(false);
     const isMounted = useMounted();
+
+    const handleFormSubmit = () => {
+        setIsOpen(false);
+        onBookingCreated();
+    }
 
     if (!isMounted) {
         return (
@@ -44,7 +50,7 @@ export function AddBookingDialog({ customers, vehicles, serviceTypes }: AddBooki
                 <DialogHeader>
                     <DialogTitle>Create New Booking</DialogTitle>
                 </DialogHeader>
-                <NewBookingForm customers={customers} vehicles={vehicles} serviceTypes={serviceTypes} onFormSubmit={() => { setIsOpen(false); }} />
+                <NewBookingForm customers={customers} vehicles={vehicles} serviceTypes={serviceTypes} onFormSubmit={handleFormSubmit} />
             </DialogContent>
         </Dialog>
     )

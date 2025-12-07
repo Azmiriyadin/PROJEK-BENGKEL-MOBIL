@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { MoreHorizontal } from 'lucide-react';
 import {
   DropdownMenu,
@@ -18,11 +17,12 @@ import { useMounted } from '@/hooks/use-mounted';
 
 export function BookingActions({
   appointment,
+  onStatusChanged,
 }: {
   appointment: ServiceAppointment;
+  onStatusChanged: () => void;
 }) {
   const supabase = createSupabaseBrowserClient();
-  const router = useRouter();
   const { toast } = useToast();
   const isMounted = useMounted();
 
@@ -46,7 +46,7 @@ export function BookingActions({
         title: 'Success!',
         description: `Appointment status updated to "${status}".`,
       });
-      router.refresh();
+      onStatusChanged();
     }
   };
 
