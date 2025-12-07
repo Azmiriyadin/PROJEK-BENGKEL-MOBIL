@@ -49,12 +49,10 @@ export function InvoiceActions({ appointment }: { appointment: ServiceAppointmen
         <DialogHeader>
           <DialogTitle>Invoice Preview</DialogTitle>
         </DialogHeader>
-        <ScrollArea className="max-h-[70vh] p-6 pt-0">
+        <ScrollArea className="max-h-[70vh]">
           <InvoicePreview appointment={appointment} onInvoiceSaved={() => setIsOpen(false)} />
         </ScrollArea>
       </DialogContent>
     </Dialog>
   );
 }
-
-    

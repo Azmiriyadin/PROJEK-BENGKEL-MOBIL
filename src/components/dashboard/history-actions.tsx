@@ -47,7 +47,7 @@ export function HistoryActions({ invoice }: { invoice: InvoiceWithDetails }) {
         <DialogHeader>
           <DialogTitle>Invoice Preview (Archive)</DialogTitle>
         </DialogHeader>
-        <ScrollArea className="max-h-[70vh] p-6 pt-0">
+        <ScrollArea className="max-h-[70vh]">
             {appointmentDetails ? (
                  <InvoicePreview appointment={appointmentDetails} onInvoiceSaved={() => setIsOpen(false)} isArchived={true} />
             ) : (
