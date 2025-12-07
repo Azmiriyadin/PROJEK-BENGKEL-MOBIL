@@ -7,11 +7,11 @@ export function HeroSection() {
     <section className="relative w-full h-[70vh] min-h-[500px] flex items-center justify-center text-center text-white">
       <div className="absolute inset-0 bg-black/60 z-10" />
       <Image
-        src="https://images.unsplash.com/photo-1562028292-8343393b4904?q=80&w=1770&auto=format&fit=crop"
-        alt="Mekanik profesional sedang melakukan servis mobil"
+        src="https://images.unsplash.com/photo-1487754180451-c456f711a1fc?q=80&w=1770&auto=format&fit=crop"
+        alt="Mekanik profesional sedang melakukan servis mobil di bawah kap mesin"
         fill
         className="object-cover"
-        data-ai-hint="car service"
+        data-ai-hint="car mechanic"
         priority
       />
       <div className="relative z-20 container px-4 md:px-6">
