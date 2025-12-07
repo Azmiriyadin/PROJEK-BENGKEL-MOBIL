@@ -54,7 +54,7 @@ export function NewCustomerForm({ onFormSubmit }: NewCustomerFormProps) {
       toast({
         variant: "destructive",
         title: "Uh oh! Something went wrong.",
-        description: "There was a problem with your request.",
+        description: "There was a problem with your request. Check the console for more details.",
       });
     }
   }
