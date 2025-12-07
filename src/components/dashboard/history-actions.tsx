@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import type { InvoiceWithDetails } from '@/lib/types';
 import { InvoicePreview } from './invoice-preview';
