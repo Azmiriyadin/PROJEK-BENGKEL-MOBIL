@@ -39,7 +39,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
   
   const invoiceContentId = `invoice-content-${appointment.id}`;
 
-  // Fetch inventory items on mount
+  // Fetch inventory items on mount for new invoices
   useEffect(() => {
     const fetchInventory = async () => {
       const { data } = await supabase.from('inventory').select('*');
@@ -50,7 +50,7 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
     }
   }, [supabase, isArchived]);
 
-  // If this is an archived invoice, load its line items
+  // If this is an archived invoice, load its line items from the prop
   useEffect(() => {
     if (isArchived && archivedInvoice) {
       setLineItems(archivedInvoice.invoice_items || []);
@@ -174,7 +174,9 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
         for (const sheet of Array.from(document.styleSheets)) {
             try {
                 // This will fail for cross-origin stylesheets, so we wrap it.
-                styles += Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+                if (sheet.cssRules) {
+                    styles += Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+                }
             } catch (e) {
                 console.warn('Could not read CSS rules from cross-origin stylesheet', sheet.href);
             }
@@ -343,3 +345,5 @@ export function InvoicePreview({ appointment, onInvoiceSaved, isArchived = false
     )
   }
 }
+
+    
