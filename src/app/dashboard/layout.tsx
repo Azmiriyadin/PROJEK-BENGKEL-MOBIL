@@ -4,9 +4,9 @@ import { DashboardNav } from '@/components/dashboard/nav';
 import { Header } from '@/components/dashboard/header';
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
-  // Logic pemeriksaan sesi Supabase dihapus untuk menonaktifkan login.
+  // Logic to check for Supabase session is removed to disable login.
   // const cookieStore = cookies()
-  // ... (kode Supabase dihapus)
+  // ... (Supabase code removed)
   // if (!user) { redirect('/login'); }
 
   return (
