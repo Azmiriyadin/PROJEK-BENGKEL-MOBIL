@@ -183,9 +183,11 @@ export async function addDummyInventory() {
 
   revalidatePath('/dashboard/inventory');
   
-  if (data.length === 0) {
+  if (!data || data.length === 0) {
       return { success: true, count: 0, message: "Inventory is already up to date." };
   }
 
   return { success: true, count: data.length, message: `${data.length} new inventory items have been added.` };
 }
+
+    

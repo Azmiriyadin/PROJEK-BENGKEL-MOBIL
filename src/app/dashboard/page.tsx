@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { Users, DollarSign, Wrench, Archive, Activity, Calendar } from "lucide-react";
-import { createServerClient } from '@supabase/ssr'
+import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { isToday, startOfMonth, subDays } from 'date-fns';
 import { RecentBookings } from "@/components/dashboard/recent-bookings";
@@ -37,10 +37,10 @@ export default async function DashboardPage() {
             get(name: string) {
               return cookieStore.get(name)?.value
             },
-            set(name: string, value: string, options) {
+            set(name: string, value: string, options: CookieOptions) {
               cookieStore.set({ name, value, ...options })
             },
-            remove(name: string, options) {
+            remove(name: string, options: CookieOptions) {
               cookieStore.set({ name, value: '', ...options })
             },
           },
@@ -174,3 +174,5 @@ export default async function DashboardPage() {
     </>
   );
 }
+
+    

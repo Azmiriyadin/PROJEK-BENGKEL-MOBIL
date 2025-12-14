@@ -82,9 +82,11 @@ export async function addDummyServiceTypes() {
 
   revalidatePath('/dashboard/services');
   
-  if (data.length === 0) {
+  if (!data || data.length === 0) {
       return { success: true, count: 0, message: "Service types are already up to date." };
   }
 
   return { success: true, count: data.length, message: `${data.length} new service types have been added.` };
 }
+
+    
